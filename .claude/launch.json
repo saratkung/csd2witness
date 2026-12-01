@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "witness-draft",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "const h=require('http'),fs=require('fs');h.createServer((q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});fs.createReadStream(fs.existsSync('ร่างหมายเรียกพยานเอกสาร.html')?'ร่างหมายเรียกพยานเอกสาร.html':'docs/index.html').pipe(r)}).listen(5178,'127.0.0.1')"],
+      "port": 5178
+    },
+    {
+      "name": "witness-draft-public",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "const h=require('http'),fs=require('fs');h.createServer((q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});fs.createReadStream('docs/index.html').pipe(r)}).listen(5179,'127.0.0.1')"],
+      "port": 5179
+    }
+  ]
+}
