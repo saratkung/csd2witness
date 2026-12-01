@@ -111,6 +111,11 @@
   table.acc th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
   table.acc td { padding: 4px 6px; vertical-align: middle; }
   table.acc td:first-child { width: 34%; }
+  table.acc td { vertical-align: top; }
+  table.acc input.warn { border-color: #e7b416; background: #fffbea; }
+  table.acc input.warn:focus { box-shadow: 0 0 0 4px rgba(231,180,22,.18); }
+  .acc-warn { font-size: 11.5px; color: #8a6100; line-height: 1.35; margin-top: 2px; }
+  .acc-warn:empty { display: none; }
   table.acc tr.new { animation: rowIn .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
   .paste-btn { border-color: #bcd0ff; color: var(--blue-600); background: var(--blue-100); }
   .paste-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; }
@@ -517,7 +522,7 @@ function renderAccounts() {
   accounts.forEach((a, i) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><select>${bankOptions(a.bank)}</select></td>
-      <td><input type="text" placeholder="เลขบัญชี 10 หลัก" inputmode="numeric"></td>
+      <td><input type="text" placeholder="เลขบัญชี 10 หลัก" inputmode="numeric"><div class="acc-warn"></div></td>
       <td><input type="text" placeholder="ชื่อ-สกุลเจ้าของบัญชี"></td>
       <td><button class="ghost danger" title="ลบ">✕</button></td>`;
     const [sel, no, nm] = tr.querySelectorAll('select, input');
@@ -536,6 +541,44 @@ function renderAccounts() {
   update();
 }
 let newFrom = -1; // แถวที่เพิ่งนำเข้า (สำหรับ animation)
+
+// ---------------- ตรวจเลขบัญชี ----------------
+// จำนวนหลักที่คาดไว้: ธนาคารพาณิชย์ส่วนใหญ่ 10 หลัก, ธนาคารรัฐบางแห่ง 12 หลัก
+const ACC_DIGITS = { 'ออมสิน': [12, 10], 'ธ.ก.ส.': [12, 10], 'อาคารสงเคราะห์': [12, 10] };
+function digitIssue(bank, no) {
+  const expect = ACC_DIGITS[bank] || [10];
+  const n = (no.match(/\d/g) || []).length;
+  if (expect.includes(n)) return '';
+  if (expect.includes(n + 1)) return `มี ${n} หลัก — เลข 0 ข้างหน้าหายหรือเปล่า?`;
+  return `มี ${n} หลัก (ปกติ ${expect.join(' หรือ ')} หลัก)`;
+}
+// คืนข้อความเตือนของแต่ละบัญชี ('' = ปกติ) — เลขที่ว่างไม่เตือนที่นี่ (มีเตือนในรายการขาดข้อมูลแล้ว)
+function accIssues() {
+  const key = a => a.bank + '|' + a.no.replace(/\D/g, '');
+  const count = {};
+  accounts.forEach(a => { if (a.no.trim()) count[key(a)] = (count[key(a)] || 0) + 1; });
+  return accounts.map(a => {
+    const no = a.no.trim();
+    if (!no) return '';
+    const msgs = [];
+    if (/[^\d\s\-]/.test(no)) msgs.push('มีตัวอักษรที่ไม่ใช่ตัวเลข');
+    const d = digitIssue(a.bank, no);
+    if (d) msgs.push(d);
+    if (count[key(a)] > 1) msgs.push('เลขบัญชีซ้ำในธนาคารเดียวกัน');
+    return msgs.join(' · ');
+  });
+}
+function refreshAccWarnings() {
+  const issues = accIssues();
+  $('accRows').querySelectorAll('tr').forEach((tr, i) => {
+    const msg = issues[i] || '';
+    const inp = tr.querySelectorAll('input')[0];
+    const box = tr.querySelector('.acc-warn');
+    if (!inp || !box) return;
+    inp.classList.toggle('warn', !!msg);
+    box.textContent = msg ? '⚠ ' + msg : '';
+  });
+}
 
 // ---------------- วางรายการบัญชีจาก Excel ----------------
 const BANK_ALIASES = {
@@ -602,14 +645,13 @@ function parsePasted(text, defaultBank) {
     const r = { bank: bank || (rawBank ? '' : defaultBank), rawBank, no, name, problems: [], warnings: [] };
     if (!r.bank) r.problems.push(`ไม่รู้จักธนาคาร “${rawBank}” — เลือกเอง`);
     if (!name) r.warnings.push('ไม่มีชื่อบัญชี');
-    const digits = no.replace(/\D/g, '').length;
-    if (digits === 9) r.warnings.push('มี 9 หลัก — เลข 0 ข้างหน้าอาจหายตอน copy จาก Excel');
-    else if (digits !== 10) r.warnings.push(`มี ${digits} หลัก (ส่วนใหญ่ 10 หลัก)`);
+    const d = r.bank ? digitIssue(r.bank, no) : '';
+    if (d) r.warnings.push(d.includes('เลข 0') ? d + ' (Excel มักตัดเลข 0 หน้าทิ้ง)' : d);
     rows.push(r);
   }
   // เลขบัญชีซ้ำในชุดที่วาง / ซ้ำกับรายการเดิม
-  const seen = new Set(accounts.map(a => a.no.replace(/\D/g, '')).filter(Boolean));
-  for (const r of rows) { const k = r.no.replace(/\D/g, ''); if (seen.has(k)) r.warnings.push('เลขบัญชีซ้ำ'); seen.add(k); }
+  const seen = new Set(accounts.filter(a => a.no.trim()).map(a => a.bank + '|' + a.no.replace(/\D/g, '')));
+  for (const r of rows) { const k = r.bank + '|' + r.no.replace(/\D/g, ''); if (r.bank && seen.has(k)) r.warnings.push('เลขบัญชีซ้ำ'); seen.add(k); }
   return { rows, skipped };
 }
 
@@ -723,7 +765,12 @@ function buildDocs() {
     if (!$('issueDate').value) warns.push('ยังไม่ได้เลือกวันที่ออกหมาย');
     if (!from) warns.push('ยังไม่ได้ใส่วันที่เริ่มต้นของข้อมูล');
     if (!to) warns.push('ยังไม่ได้ใส่วันที่สิ้นสุดของข้อมูล');
-    g.accounts.forEach((a, k) => { if (!a.no.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีเลขบัญชี`); if (!a.name.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีชื่อบัญชี`); });
+    const issues = accIssues();
+    g.accounts.forEach((a, k) => {
+      if (!a.no.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีเลขบัญชี`);
+      else if (issues[accounts.indexOf(a)]) warns.push(`บัญชี ${a.no.trim()}: ${issues[accounts.indexOf(a)]}`);
+      if (!a.name.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีชื่อบัญชี`);
+    });
     if (!bank.verified) warns.push(`ที่อยู่${bank.name}ยังไม่ได้ยืนยัน (ตั้งค่า → รายชื่อธนาคาร)`);
     const v = {
       docPrefix: S.docPrefix, docNo,
@@ -834,6 +881,8 @@ function update() {
   const docs = buildDocs();
   $('outTitle').innerHTML = `ตัวอย่างหนังสือ <span class="count">${docs.length}</span> <span class="hint">ฉบับ</span>`;
   if (docs.length !== prevDocCount) $('outTitle').querySelector('.count').classList.add('bump');
+  $('btnAll').textContent = docs.length > 1 ? `⬇ ดาวน์โหลดทั้งหมด (.zip ${docs.length} ฉบับ)` : '⬇ ดาวน์โหลด (.docx)';
+  refreshAccWarnings();
   const out = $('outputs');
   const keepScroll = out.scrollTop;
   out.innerHTML = '';
@@ -881,15 +930,16 @@ function makeDocx(v) {
   xml = fill(xml, v);
   const entries = Object.entries(TEMPLATE.parts).map(([name, b64]) =>
     [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(b64)]);
-  return zipStore(entries);
+  return zipStore(entries, DOCX_MIME);
 }
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 const atobUtf8 = b64 => new TextDecoder().decode(b64ToBytes(b64));
 
-// zip แบบไม่บีบอัด (STORE) — Word เปิดได้ปกติ
+// zip แบบไม่บีบอัด (STORE) — ใช้ทั้งสร้าง .docx และรวมหลายไฟล์เป็น .zip
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function zipStore(entries) {
+function zipStore(entries, mime = 'application/zip') {
   const chunks = [], central = []; let offset = 0;
   const now = new Date();
   const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
@@ -913,20 +963,40 @@ function zipStore(entries) {
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
   end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
-  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: mime });
+}
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// ชื่อไฟล์ zip เช่น "หมายเรียก ธนาคาร 4 ฉบับ 7622-7625_2569 กก.2 บก.ป.zip"
+function zipName(docs) {
+  const nums = docs.map(d => d.v.docNo).filter(Boolean);
+  const range = nums.length ? (nums.length > 1 ? `${nums[0]}-${nums.at(-1)}` : nums[0]) : '';
+  return `หมายเรียก ธนาคาร ${docs.length} ฉบับ ${range}_${docs[0].v.issueYear} ${S.unitShort}.zip`.replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
 }
 async function download(docs) {
   const missing = docs.filter(d => d.warns.some(w => !w.includes('ยังไม่ได้ยืนยัน')));
-  if (missing.length && !confirm('ยังมีช่องที่ไม่ได้กรอก:\n\n' + missing.map(d => d.bank.name + '\n  - ' + d.warns.join('\n  - ')).join('\n\n') + '\n\nดาวน์โหลดต่อหรือไม่?')) return;
-  for (const d of docs) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(makeDocx(d.v));
-    a.download = d.fileName;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    await new Promise(r => setTimeout(r, 400));
+  if (missing.length && !confirm('ยังมีจุดที่ควรตรวจ:\n\n' + missing.map(d => d.bank.name + '\n  - ' + d.warns.join('\n  - ')).join('\n\n') + '\n\nดาวน์โหลดต่อหรือไม่?')) return;
+  if (docs.length === 1) {
+    saveBlob(makeDocx(docs[0].v), docs[0].fileName);
+    toast('สร้างไฟล์ Word แล้ว');
+    return;
   }
-  toast(`สร้างไฟล์ Word ${docs.length} ไฟล์แล้ว`);
+  // หลายฉบับ → รวมเป็น .zip ไฟล์เดียว (ชื่อไฟล์ซ้ำจะเติม (2), (3) ต่อท้าย)
+  const used = new Set();
+  const entries = [];
+  for (const d of docs) {
+    let name = d.fileName;
+    for (let n = 2; used.has(name); n++) name = d.fileName.replace(/\.docx$/, ` (${n}).docx`);
+    used.add(name);
+    entries.push([name, new Uint8Array(await makeDocx(d.v).arrayBuffer())]);
+  }
+  saveBlob(zipStore(entries, 'application/zip'), zipName(docs));
+  toast(`สร้างไฟล์ Word ${docs.length} ฉบับ รวมเป็น .zip แล้ว`);
 }
 $('btnAll').onclick = () => download(buildDocs());
 
