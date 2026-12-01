@@ -111,7 +111,25 @@
   table.acc th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
   table.acc td { padding: 4px 6px; vertical-align: middle; }
   table.acc td:first-child { width: 34%; }
-  table.acc tr.new { animation: rowIn .35s var(--ease) both; }
+  table.acc tr.new { animation: rowIn .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
+  .paste-btn { border-color: #bcd0ff; color: var(--blue-600); background: var(--blue-100); }
+  .paste-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; }
+  @media (max-width: 900px) { .paste-grid { grid-template-columns: minmax(0, 1fr); } }
+  #pasteText { font: 13px/1.5 Consolas, "Leelawadee UI", monospace; min-height: 240px; white-space: pre; overflow-x: auto; tab-size: 18; }
+  .paste-preview { border: 1px solid var(--line); border-radius: 10px; max-height: 360px; overflow: auto; background: #fbfcff; }
+  .paste-preview table { font-size: 13px; }
+  .paste-preview th { position: sticky; top: 0; background: #eef2f9; padding: 6px 8px !important; }
+  .paste-preview td { border-top: 1px solid #edf1f8; padding: 5px 8px !important; }
+  .paste-preview td.st, .paste-preview td:first-child { width: 32px; text-align: center; }
+  .paste-preview td:nth-child(2) { white-space: nowrap; }
+  .paste-preview td:nth-child(4) { min-width: 140px; }
+  .paste-preview tr.bad { background: var(--warn-bg); }
+  .paste-preview tr.warn { background: #fff8e1; }
+  .paste-preview .why { display: block; font-size: 11.5px; color: var(--warn); }
+  .paste-preview tr.warn .why { color: #8a6100; }
+  .paste-preview select { padding: 3px 6px; font-size: 13px; }
+  .paste-preview .empty-note { padding: 40px 16px; text-align: center; color: var(--muted); }
+  .grow { flex: 1; }
   .checks { display: grid; grid-template-columns: 1fr; gap: 2px; }
   .checks label { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 14px; font-weight: 400; margin: 0; padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: background .15s; }
   .checks label:hover { background: var(--blue-100); }
@@ -257,8 +275,10 @@
       </table>
       <div class="row" style="margin-top:8px">
         <button id="btnAddAcc">+ เพิ่มบัญชี</button>
-        <span class="hint">บัญชีต่างธนาคารจะแยกออกเป็นหนังสือคนละฉบับอัตโนมัติ</span>
+        <button id="btnPaste" class="paste-btn">📋 วางจาก Excel</button>
+        <button class="ghost danger" id="btnClearAcc" title="ลบบัญชีทั้งหมด">ล้างทั้งหมด</button>
       </div>
+      <div class="hint" style="margin-top:6px">บัญชีต่างธนาคารจะแยกออกเป็นหนังสือคนละฉบับอัตโนมัติ · copy แถวจาก Excel แล้วกด Ctrl+V ในช่องเลขบัญชีได้เลย</div>
     </section>
 
     <section class="card">
@@ -305,6 +325,34 @@
     <div id="outputs"></div>
   </div>
 </main>
+
+<dialog id="dlgPaste">
+  <div class="dlg-head"><h2>📋 วางรายการบัญชีจาก Excel</h2><button class="ghost" id="btnPasteCancel" style="color:#fff">ยกเลิก</button></div>
+  <div class="dlg-body">
+    <div class="paste-grid">
+      <div>
+        <label>วางข้อมูลที่นี่ (copy จาก Excel / Google Sheets ได้เลย)</label>
+        <textarea id="pasteText" rows="12" spellcheck="false" placeholder="ธนาคาร&#9;เลขบัญชี&#9;ชื่อบัญชี&#10;กสิกรไทย&#9;1234567890&#9;นายตัวอย่าง ทดสอบ&#10;SCB&#9;0987654321&#9;นางสาวตัวอย่าง ใจดี"></textarea>
+        <div class="hint" style="margin-top:6px">
+          คอลัมน์สลับลำดับได้ · มีแถวหัวตารางก็ได้ · ชื่อธนาคารเขียนย่อได้ เช่น KBANK, SCB, กรุงไทย, ธ.ก.ส.
+        </div>
+        <div class="grid" style="margin-top:10px">
+          <div class="c3"><label>ถ้าไม่มีคอลัมน์ธนาคาร ใช้</label><select id="pasteDefaultBank"></select></div>
+          <div class="c3"><label>รายการเดิม</label>
+            <select id="pasteMode"><option value="append">เพิ่มต่อจากรายการเดิม</option><option value="replace">แทนที่รายการเดิมทั้งหมด</option></select></div>
+        </div>
+      </div>
+      <div>
+        <label>ตรวจก่อนเพิ่ม <span id="pasteSummary" class="hint"></span></label>
+        <div class="paste-preview"><table class="acc" id="pastePreview"></table></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <span class="hint grow" id="pasteNote"></span>
+      <button class="primary cta" id="btnPasteOk" disabled>เพิ่มบัญชี</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="dlgSettings">
   <div class="dlg-head"><h2>ตั้งค่า <span style="font-weight:400;font-size:13px;opacity:.75">(ใช้เฉพาะรอบนี้ ไม่ได้บันทึก)</span></h2><button class="primary" id="btnCloseSettings">ใช้ค่านี้</button></div>
@@ -478,12 +526,166 @@ function renderAccounts() {
     no.oninput = () => { a.no = no.value; lastKey = 'acc:' + i; update(); };
     nm.oninput = () => { a.name = nm.value; lastKey = 'acc:' + i; update(); };
     if (justAdded && i === accounts.length - 1) tr.className = 'new';
+    if (newFrom >= 0 && i >= newFrom) { tr.className = 'new'; tr.style.setProperty('--i', Math.min(i - newFrom, 20)); }
+    no.addEventListener('paste', onAccPaste);
+    nm.addEventListener('paste', onAccPaste);
     tr.querySelector('button').onclick = () => { if (accounts.length > 1) { accounts.splice(i, 1); renderAccounts(); } };
     tb.appendChild(tr);
   });
-  justAdded = false;
+  justAdded = false; newFrom = -1;
   update();
 }
+let newFrom = -1; // แถวที่เพิ่งนำเข้า (สำหรับ animation)
+
+// ---------------- วางรายการบัญชีจาก Excel ----------------
+const BANK_ALIASES = {
+  'ไทยพาณิชย์': ['scb', 'siamcommercial', 'ไทยพาณิชย์'],
+  'กสิกรไทย': ['kbank', 'kbnk', 'kasikorn', 'kasikornbank', 'กสิกร'],
+  'กรุงเทพ': ['bbl', 'bangkok', 'bualuang', 'กรุงเทพ', 'บัวหลวง'],
+  'กรุงไทย': ['ktb', 'krungthai', 'กรุงไทย'],
+  'กรุงศรีอยุธยา': ['bay', 'krungsri', 'กรุงศรี', 'อยุธยา'],
+  'ทหารไทยธนชาต': ['ttb', 'tmb', 'tmbthanachart', 'thanachart', 'ทีทีบี', 'ทหารไทย', 'ธนชาต'],
+  'ออมสิน': ['gsb', 'governmentsavings', 'ออมสิน'],
+  'ธ.ก.ส.': ['baac', 'กส', 'ธกส', 'เพื่อการเกษตร'],
+  'อาคารสงเคราะห์': ['ghb', 'ธอส', 'อส', 'อาคารสงเคราะห์'],
+  'เกียรตินาคินภัทร': ['kkp', 'kiatnakin', 'เกียรตินาคิน'],
+  'ซีไอเอ็มบี ไทย': ['cimb', 'cimbt', 'cimbthai', 'ซีไอเอ็มบี'],
+  'ยูโอบี': ['uob', 'ยูโอบี'],
+  'แลนด์ แอนด์ เฮ้าส์': ['lh', 'lhb', 'lhbank', 'landandhouses', 'แลนด์แอนด์เฮ้าส์', 'แลนด์'],
+  'ทิสโก้': ['tisco', 'ทิสโก้'],
+  'ไอซีบีซี (ไทย)': ['icbc', 'icbcthai', 'ไอซีบีซี'],
+  'อิสลาม': ['ibank', 'isbt', 'islamic', 'อิสลาม', 'ไอแบงก์', 'ไอแบงค์'],
+};
+const normBank = s => String(s).toLowerCase().trim()
+  .replace(/^ธนาคาร|^ธ\.\s*(?!ก\.?\s*ส)/, '')
+  .replace(/จำกัด|\(?มหาชน\)?|บมจ\.?|public company limited|\bpcl\b\.?|\bbank\b|\bof thailand\b/g, '')
+  .replace(/[\s.()\-_,]/g, '');
+// คะแนนความตรงของข้อความกับธนาคาร: ตรงทั้งคำ (1000+) > มีชื่อธนาคารอยู่ข้างใน (ยาวยิ่งดี)
+function bankScore(text) {
+  const t = normBank(text);
+  let best = null, score = 0;
+  if (!t) return { short: null, score };
+  for (const b of BANKS) {
+    const cands = [b.short, b.name, ...(BANK_ALIASES[b.short] || [])].map(normBank).filter(Boolean);
+    for (const c of cands) {
+      const s = t === c ? 1000 + c.length : (c.length >= 3 && t.includes(c)) ? c.length : 0;
+      if (s > score) { score = s; best = b.short; }
+    }
+  }
+  return { short: best, score };
+}
+const matchBank = text => bankScore(text).short;
+const isAccNo = s => /^[\d\s\-]+$/.test(s) && (s.match(/\d/g) || []).length >= 6;
+
+// แยกข้อความที่วาง → [{bank, rawBank, no, name, problems:[], warnings:[]}]
+function parsePasted(text, defaultBank) {
+  const rows = [], skipped = [];
+  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim());
+  for (const line of lines) {
+    let cells = line.includes('\t') ? line.split('\t') : line.split(/\s{2,}|,|;|\|/);
+    cells = cells.map(c => c.trim().replace(/^"|"$/g, '').trim()).filter(Boolean);
+    const noIdx = cells.findIndex(isAccNo);
+    if (noIdx < 0) { skipped.push(line); continue; } // หัวตาราง/บรรทัดที่ไม่มีเลขบัญชี
+    // ตัดคอลัมน์ลำดับที่ (ตัวเลขสั้น ๆ เช่น 1, 2, 3.) ออก
+    const rest = cells.filter((c, i) => i !== noIdx && !/^\d{1,4}\.?$/.test(c));
+    // ช่องธนาคาร = ช่องที่ตรงกับชื่อธนาคารมากที่สุด (กันชื่อคนที่มีคำว่า "ออมสิน" ฯลฯ)
+    const scores = rest.map(bankScore);
+    let bankIdx = -1;
+    scores.forEach((s, i) => { if (s.score && (bankIdx < 0 || s.score > scores[bankIdx].score)) bankIdx = i; });
+    let bank = bankIdx >= 0 ? scores[bankIdx].short : null;
+    let rawBank = bankIdx >= 0 ? rest[bankIdx] : '';
+    const others = rest.filter((_, i) => i !== bankIdx);
+    // ไม่เจอคอลัมน์ธนาคาร แต่มี 2 ช่องที่เหลือ → ช่องแรกน่าจะเป็นธนาคารที่ไม่รู้จัก
+    if (!bank && others.length >= 2) rawBank = others.shift();
+    const name = others.join(' ').replace(/\s+/g, ' ');
+    const no = cells[noIdx].replace(/\s+/g, '');
+    const r = { bank: bank || (rawBank ? '' : defaultBank), rawBank, no, name, problems: [], warnings: [] };
+    if (!r.bank) r.problems.push(`ไม่รู้จักธนาคาร “${rawBank}” — เลือกเอง`);
+    if (!name) r.warnings.push('ไม่มีชื่อบัญชี');
+    const digits = no.replace(/\D/g, '').length;
+    if (digits === 9) r.warnings.push('มี 9 หลัก — เลข 0 ข้างหน้าอาจหายตอน copy จาก Excel');
+    else if (digits !== 10) r.warnings.push(`มี ${digits} หลัก (ส่วนใหญ่ 10 หลัก)`);
+    rows.push(r);
+  }
+  // เลขบัญชีซ้ำในชุดที่วาง / ซ้ำกับรายการเดิม
+  const seen = new Set(accounts.map(a => a.no.replace(/\D/g, '')).filter(Boolean));
+  for (const r of rows) { const k = r.no.replace(/\D/g, ''); if (seen.has(k)) r.warnings.push('เลขบัญชีซ้ำ'); seen.add(k); }
+  return { rows, skipped };
+}
+
+let pasteRows = [];
+function renderPastePreview() {
+  const { rows, skipped } = parsePasted($('pasteText').value, $('pasteDefaultBank').value);
+  // คงธนาคารที่ผู้ใช้เลือกเองไว้ (แถวที่ไม่รู้จักธนาคาร)
+  rows.forEach((r, i) => { const old = pasteRows[i]; if (!r.bank && old && old.manualBank && old.no === r.no) { r.bank = old.manualBank; r.manualBank = old.manualBank; r.problems = []; } });
+  pasteRows = rows;
+  const tbl = $('pastePreview');
+  if (!rows.length) {
+    tbl.innerHTML = `<tr><td class="empty-note">${$('pasteText').value.trim() ? 'ไม่พบเลขบัญชีในข้อความที่วาง' : 'วางข้อมูลทางซ้าย แล้วรายการจะขึ้นที่นี่'}</td></tr>`;
+  } else {
+    tbl.innerHTML = '<thead><tr><th></th><th>ธนาคาร</th><th>เลขบัญชี</th><th>ชื่อบัญชี</th></tr></thead><tbody></tbody>';
+    const tb = tbl.querySelector('tbody');
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.className = r.problems.length ? 'bad' : r.warnings.length ? 'warn' : '';
+      const notes = [...r.problems, ...r.warnings].map(w => `<span class="why">${escH(w)}</span>`).join('');
+      tr.innerHTML = `<td class="st">${r.problems.length ? '⛔' : r.warnings.length ? '⚠️' : '✅'}</td>
+        <td>${r.bank && !r.manualBank ? escH(r.bank) : `<select><option value="">— เลือก —</option>${bankOptions(r.bank)}</select>`}</td>
+        <td>${escH(r.no)}${notes}</td><td>${escH(r.name) || '<span class="hint">—</span>'}</td>`;
+      const sel = tr.querySelector('select');
+      if (sel) sel.onchange = () => { r.manualBank = sel.value; r.bank = sel.value; renderPastePreview(); };
+      tb.appendChild(tr);
+    });
+  }
+  const ok = rows.filter(r => !r.problems.length);
+  const banks = new Set(ok.map(r => r.bank));
+  $('pasteSummary').textContent = rows.length ? `· พบ ${rows.length} บัญชี จาก ${banks.size} ธนาคาร` : '';
+  $('pasteNote').textContent = [
+    rows.length - ok.length ? `ยังต้องเลือกธนาคาร ${rows.length - ok.length} แถว` : '',
+    skipped.length ? `ข้าม ${skipped.length} บรรทัดที่ไม่มีเลขบัญชี (เช่นหัวตาราง)` : '',
+  ].filter(Boolean).join(' · ');
+  $('btnPasteOk').disabled = !ok.length || ok.length !== rows.length;
+  $('btnPasteOk').textContent = ok.length !== rows.length ? 'เลือกธนาคารให้ครบก่อน'
+    : ok.length ? `เพิ่ม ${ok.length} บัญชี (${banks.size} ฉบับ)` : 'เพิ่มบัญชี';
+}
+function openPaste(text = '') {
+  $('pasteDefaultBank').innerHTML = bankOptions(accounts.at(-1)?.bank || BANKS[0].short);
+  const onlyEmpty = accounts.every(a => !a.no.trim() && !a.name.trim());
+  $('pasteMode').value = onlyEmpty ? 'replace' : 'append';
+  $('pasteText').value = text;
+  pasteRows = [];
+  renderPastePreview();
+  $('dlgPaste').showModal();
+  $('pasteText').focus();
+}
+function onAccPaste(e) {
+  const text = e.clipboardData?.getData('text') || '';
+  if (!/[\t\n]/.test(text.trim())) return; // วางค่าเดียว → ปล่อยตามปกติ
+  e.preventDefault();
+  openPaste(text);
+}
+$('btnPaste').onclick = () => openPaste();
+$('pasteText').addEventListener('input', renderPastePreview);
+$('pasteDefaultBank').onchange = renderPastePreview;
+$('btnPasteCancel').onclick = () => $('dlgPaste').close();
+$('btnPasteOk').onclick = () => {
+  const add = pasteRows.filter(r => !r.problems.length && r.bank).map(r => ({ bank: r.bank, no: r.no, name: r.name }));
+  if (!add.length) return;
+  if ($('pasteMode').value === 'replace') accounts = [];
+  else accounts = accounts.filter(a => a.no.trim() || a.name.trim()); // ทิ้งแถวว่าง
+  newFrom = accounts.length;
+  accounts.push(...add);
+  $('dlgPaste').close();
+  lastKey = null;
+  renderAccounts();
+  toast(`เพิ่ม ${add.length} บัญชีแล้ว`);
+};
+$('btnClearAcc').onclick = () => {
+  if (accounts.some(a => a.no.trim() || a.name.trim()) && !confirm(`ลบบัญชีทั้งหมด ${accounts.length} รายการ?`)) return;
+  accounts = [{ bank: accounts[0]?.bank || BANKS[0].short, no: '', name: '' }];
+  renderAccounts();
+};
+
 $('btnAddAcc').onclick = () => {
   const last = accounts.at(-1);
   accounts.push({ bank: last ? last.bank : BANKS[0].short, no: '', name: last ? last.name : '' });
