@@ -219,7 +219,7 @@
     <div class="brand">
       <h1>CSD<span class="two">2</span> WITNESS DRAFT</h1>
       <div class="tag">ระบบร่างหมายเรียกพยานเอกสาร</div>
-      <div class="sub"><span class="dot"></span>ทำงานในเครื่องนี้เท่านั้น · ไม่มีการส่งข้อมูลออกอินเทอร์เน็ต</div>
+      <div class="sub"><span class="dot"></span>ไม่เก็บข้อมูล · ไม่ส่งข้อมูลออกอินเทอร์เน็ต · ปิดหน้าแล้วข้อมูลหายหมด</div>
     </div>
     <div class="spacer"></div>
     <button id="btnSettings" class="btn-settings"><span class="gear">⚙</span> ตั้งค่าหน่วยงาน / ธนาคาร</button>
@@ -293,9 +293,6 @@
           <div class="c6"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อผู้ออกหมาย</label></div>
         </div>
       </details>
-      <div class="row" style="margin-top:10px">
-        <button class="ghost" id="btnRemember">บันทึกผู้ประสานงาน/ผู้ลงนามเป็นค่าเริ่มต้น</button>
-      </div>
     </section>
   </div>
 
@@ -310,7 +307,7 @@
 </main>
 
 <dialog id="dlgSettings">
-  <div class="dlg-head"><h2>ตั้งค่า (บันทึกไว้ในเบราว์เซอร์เครื่องนี้)</h2><button class="primary" id="btnCloseSettings">บันทึกและปิด</button></div>
+  <div class="dlg-head"><h2>ตั้งค่า <span style="font-weight:400;font-size:13px;opacity:.75">(ใช้เฉพาะรอบนี้ ไม่ได้บันทึก)</span></h2><button class="primary" id="btnCloseSettings">ใช้ค่านี้</button></div>
   <div class="dlg-body">
     <h3>หน่วยงานผู้ออกหมาย</h3>
     <div class="grid">
@@ -324,7 +321,7 @@
       <div class="c1"><label>จังหวัด</label><input type="text" data-s="unitProv"></div>
     </div>
     <h3>รายชื่อธนาคารและที่อยู่สำนักงานใหญ่</h3>
-    <p class="hint" style="margin-top:-4px">ที่อยู่ที่ติดป้าย <span class="badge">ตรวจสอบ</span> ผมใส่ไว้จากข้อมูลทั่วไป ยังไม่ได้ยืนยัน — กรุณาตรวจกับหนังสือที่เคยส่งจริง แล้วติ๊ก “ยืนยันแล้ว”</p>
+    <p class="hint" style="margin-top:-4px">ที่อยู่ที่ติดป้าย <span class="badge">ตรวจสอบ</span> ยังหาแหล่งยืนยันไม่ได้ — ควรตรวจกับหนังสือที่เคยส่งจริงก่อนใช้</p>
     <div style="overflow:auto">
     <table class="banks">
       <thead><tr><th>ชื่อย่อ</th><th>ชื่อในบรรทัดบัญชี</th><th style="min-width:260px">หมายมายัง</th><th>เลขที่</th><th>หมู่</th><th>ถนน</th><th>แขวง</th><th>เขต</th><th>จังหวัด</th><th>ยืนยันแล้ว</th><th></th></tr></thead>
@@ -406,18 +403,13 @@ const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มี
 
 // ---------------- สถานะ ----------------
 const $ = id => document.getElementById(id);
-const LS_S = 'wd_settings_v1', LS_B = 'wd_banks_v2';
-// ถ้าเบราว์เซอร์ไม่อนุญาตให้บันทึก (เช่นโหมดส่วนตัว) จะใช้หน่วยความจำชั่วคราวแทน
-const store = (() => {
-  try { localStorage.setItem('wd_test', '1'); localStorage.removeItem('wd_test'); return localStorage; }
-  catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); } }; }
-})();
-let S = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(store.getItem(LS_S) || '{}'));
-let BANKS = JSON.parse(store.getItem(LS_B) || 'null') || structuredClone(DEFAULT_BANKS);
+// แอปนี้ไม่เก็บข้อมูลใด ๆ — การตั้งค่าที่แก้ใช้ได้เฉพาะรอบนี้ ปิดหน้าแล้วกลับเป็นค่าเริ่มต้น
+// ลบข้อมูลที่เวอร์ชันก่อนหน้าเคยเก็บไว้ในเบราว์เซอร์ (ถ้ามี)
+try { for (const k of ['wd_settings_v1', 'wd_banks_v1', 'wd_banks_v2']) localStorage.removeItem(k); } catch {}
+let S = Object.assign({}, DEFAULT_SETTINGS);
+let BANKS = structuredClone(DEFAULT_BANKS);
 let accounts = [{ bank: BANKS[0].short, no: '', name: '' }];
 const docNoOverride = {}; // เลขหนังสือที่แก้เองรายธนาคาร
-const saveS = () => store.setItem(LS_S, JSON.stringify(S));
-const saveB = () => store.setItem(LS_B, JSON.stringify(BANKS));
 
 // ---------------- วันที่ไทย ----------------
 const parseD = v => { if (!v) return null; const [y, m, d] = v.split('-').map(Number); return { d, m, y }; };
@@ -506,11 +498,6 @@ document.querySelector('main').addEventListener('input', e => {
   lastKey = KEY_ALIAS[e.target.id] || e.target.id || (e.target.dataset.req !== undefined ? 'requestText' : null);
   update();
 });
-$('btnRemember').onclick = () => {
-  for (const k of ['contactName', 'contactPos', 'contactTel', 'signerRank', 'signerName', 'signerPos']) S[k] = $(k).value.trim();
-  S.useSignature = $('useSignature').checked;
-  saveS(); toast('บันทึกเป็นค่าเริ่มต้นแล้ว');
-};
 
 // ---------------- รวบรวมข้อมูลเป็นรายหนังสือ ----------------
 function buildDocs() {
@@ -737,10 +724,7 @@ async function download(docs) {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     await new Promise(r => setTimeout(r, 400));
   }
-  // จำเลขหนังสือถัดไป
-  const nums = docs.map(d => parseInt(d.v.docNo, 10)).filter(n => !isNaN(n));
-  if (nums.length) { S.nextDocNo = String(Math.max(...nums, parseInt(S.nextDocNo, 10) || 0) + 1); saveS(); }
-  toast(`ดาวน์โหลด ${docs.length} ไฟล์แล้ว · เลขที่หนังสือถัดไปคือ ${S.nextDocNo}`);
+  toast(`สร้างไฟล์ Word ${docs.length} ไฟล์แล้ว`);
 }
 $('btnAll').onclick = () => download(buildDocs());
 
@@ -764,16 +748,17 @@ $('btnSettings').onclick = () => {
 };
 $('btnAddBank').onclick = () => { BANKS.push({ short: '', name: 'ธนาคาร', recipient: 'ผู้จัดการธนาคาร', house: '', moo: '', road: '', sub: '', dist: '', prov: 'กรุงเทพมหานคร', verified: false }); renderBanks(); };
 $('btnResetBanks').onclick = () => { if (confirm('คืนค่ารายชื่อธนาคารเป็นค่าเริ่มต้น? การแก้ไขของคุณจะหายไป')) { BANKS = structuredClone(DEFAULT_BANKS); renderBanks(); } };
-$('dlgSettings').addEventListener('close', () => {
+function applySettings() {
   const oldUnit = S.unit;
   document.querySelectorAll('[data-s]').forEach(inp => S[inp.dataset.s] = inp.value.trim());
   if ($('deliverTo').value.trim() === oldUnit) $('deliverTo').value = S.unit;
   BANKS = BANKS.filter(b => b.short.trim());
-  saveS(); saveB();
   accounts.forEach(a => { if (!BANKS.some(b => b.short === a.bank)) a.bank = BANKS[0]?.short; });
   renderAccounts();
-});
-$('btnCloseSettings').onclick = () => $('dlgSettings').close();
+}
+// ปิดด้วยปุ่มหรือกด Esc ก็ใช้ค่าที่แก้ (เรียกซ้ำได้ ไม่มีผลข้างเคียง)
+$('btnCloseSettings').onclick = () => { applySettings(); $('dlgSettings').close(); };
+$('dlgSettings').addEventListener('close', applySettings);
 
 function toast(msg) { const t = $('toast'); t.textContent = '✓  ' + msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3000); }
 
