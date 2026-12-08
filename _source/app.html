@@ -236,6 +236,13 @@
   @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes flash { 0% { background: #ffd84d; box-shadow: 0 0 0 3px rgba(255,200,0,.6); } 100% { box-shadow: 0 0 0 0 rgba(255,200,0,0); } }
 
+  /* ผู้ลงนาม (ค่าคงที่) */
+  .signer-fixed { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+    background: var(--blue-100); border: 1px dashed #bcd0ff; }
+  .signer-fixed .sf-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .signer-fixed .sf-name { flex: 1; min-width: 200px; font-weight: 700; color: var(--navy-800); }
+  .signer-fixed .sf-sig { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13.5px; color: var(--ink); font-weight: 500; }
+
   /* ---------- สลับรูปแบบหนังสือ (หมายเรียก / หนังสือขอข้อมูล) ---------- */
   body[data-fmt="summons"] [data-only="letter"], body[data-fmt="letter"] [data-only="summons"] { display: none !important; }
   .fmt-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; margin-bottom: 16px; border-radius: 16px;
@@ -629,15 +636,13 @@
         <div class="c2"><label>ตำแหน่ง</label><input type="text" id="contactPos"></div>
         <div class="c1"><label>โทร.</label><input type="text" id="contactTel"></div>
       </div>
-      <details>
-        <summary><span data-only="summons">ผู้ออกหมาย (ลงนาม)</span><span data-only="letter">ผู้ลงนาม</span></summary>
-        <div class="grid" style="margin-top:8px">
-          <div class="c2"><label>ยศ</label><input type="text" id="signerRank"></div>
-          <div class="c2"><label>ชื่อ-สกุล</label><input type="text" id="signerName"></div>
-          <div class="c2"><label>ตำแหน่ง</label><input type="text" id="signerPos"></div>
-          <div class="c6"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อผู้ลงนาม</label></div>
-        </div>
-      </details>
+      <!-- ผู้ลงนาม (ผู้กำกับ) เป็นค่าคงที่ — แสดงอย่างเดียว แก้ได้ที่ ⚙ ตั้งค่า -->
+      <div class="signer-fixed">
+        <div class="sf-label"><span data-only="summons">ผู้ออกหมาย (ลงนาม)</span><span data-only="letter">ผู้ลงนาม</span></div>
+        <div class="sf-name" id="signerView"></div>
+        <label class="sf-sig"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อ</label>
+        <input type="hidden" id="signerRank"><input type="hidden" id="signerName"><input type="hidden" id="signerPos">
+      </div>
     </section>
   </div>
 
@@ -695,6 +700,9 @@
       <div class="c3"><label>ที่อยู่หัวหนังสือ บรรทัด 1 (หนังสือขอข้อมูล)</label><input type="text" data-s="unitAddr1"></div>
       <div class="c3"><label>ที่อยู่หัวหนังสือ บรรทัด 2</label><input type="text" data-s="unitAddr2"></div>
       <div class="c3"><label>อีเมลหน่วย (รับไฟล์ Excel จากธนาคาร)</label><input type="text" data-s="unitEmail"></div>
+      <div class="c1"><label>ยศผู้ลงนาม (ผู้กำกับ)</label><input type="text" data-s="signerRank"></div>
+      <div class="c2"><label>ชื่อ-สกุลผู้ลงนาม</label><input type="text" data-s="signerName"></div>
+      <div class="c3"><label>ตำแหน่งผู้ลงนาม</label><input type="text" data-s="signerPos"></div>
     </div>
     <h3>รายชื่อธนาคารและที่อยู่สำนักงานใหญ่</h3>
     <p class="hint" style="margin-top:-4px">ที่อยู่ที่ติดป้าย <span class="badge">ตรวจสอบ</span> ยังหาแหล่งยืนยันไม่ได้ — ควรตรวจกับหนังสือที่เคยส่งจริงก่อนใช้</p>
@@ -732,7 +740,8 @@ const DEFAULT_SETTINGS = {
   contactPos: '',
   contactTel: '',
   signerRank: 'พันตำรวจเอก',
-  signerName: '',
+  // ผู้ลงนาม = ผู้กำกับ (ค่าคงที่ของหน่วย — ชื่อตำแหน่งราชการที่ปรากฏในหนังสือทุกฉบับ)
+  signerName: 'เนติวิทย์ ธนาสิทธิ์นิติกุล',
   signerPos: 'ผู้กำกับการ 2 กองบังคับการปราบปราม',
   useSignature: false,
   nextDocNo: '',
@@ -1021,7 +1030,8 @@ function initForm() {
   $('docNo').value = S.nextDocNo || '';
   $('issueDate').value = todayISO();
   for (const k of Object.keys(DEFAULT_TEXT)) $(k).value = DEFAULT_TEXT[k];
-  for (const k of ['contactName', 'contactPos', 'contactTel', 'signerRank', 'signerName', 'signerPos', 'unitEmail']) $(k).value = S[k] || '';
+  for (const k of ['contactName', 'contactPos', 'contactTel', 'unitEmail']) $(k).value = S[k] || '';
+  syncSigner();
   $('useSignature').checked = HAS_SIGNATURE && !!S.useSignature;
   $('useSignature').disabled = !HAS_SIGNATURE;
   if (!HAS_SIGNATURE) $('useSignature').parentElement.title = 'ยังไม่มีรูปลายเซ็น — ใส่ได้ที่ _source/private (ดู README)';
@@ -1036,6 +1046,11 @@ function initForm() {
   initContactPick();
   renderReqChecks();
   renderAccounts();
+}
+// ผู้ลงนามมาจากค่าตั้งค่า (S) เท่านั้น — ในฟอร์มแสดงอย่างเดียว
+function syncSigner() {
+  for (const k of ['signerRank', 'signerName', 'signerPos']) $(k).value = S[k] || '';
+  $('signerView').textContent = [S.signerRank, S.signerName && `(${S.signerName})`, S.signerPos].filter(Boolean).join(' ') || '— ยังไม่ได้ตั้งค่า (⚙ ตั้งค่า) —';
 }
 // ---------------- เลือกผู้ประสานงานจากรายชื่อ (ระดับสารวัตรขึ้นไป) ----------------
 // รายชื่อมาจาก 2 ทาง: (1) ฝังไว้ตอน build เฉพาะเวอร์ชันในเครื่อง (2) กด "โหลดรายชื่อจาก Excel"
@@ -1605,7 +1620,7 @@ function focusField(k) {
   let el;
   if (k.startsWith('acc:')) el = $('accRows').querySelectorAll('tr')[+k.slice(4)]?.querySelector('input');
   else if (k.startsWith('doc:')) el = document.querySelectorAll('.doc-head input')[+k.slice(4)];
-  else if (k === 'bank') { $('btnSettings').click(); return; }
+  else if (k === 'bank' || k.startsWith('signer')) { $('btnSettings').click(); return; } // ธนาคาร / ผู้ลงนาม แก้ที่ ⚙ ตั้งค่า
   else el = $(k);
   if (!el) return;
   el.closest('details')?.setAttribute('open', '');
@@ -1802,6 +1817,7 @@ function applySettings() {
   const oldUnit = S.unit;
   document.querySelectorAll('[data-s]').forEach(inp => S[inp.dataset.s] = inp.value.trim());
   if ($('deliverTo').value.trim() === oldUnit) $('deliverTo').value = S.unit;
+  syncSigner();
   BANKS = BANKS.filter(b => b.short.trim());
   accounts.forEach(a => { if (!BANKS.some(b => b.short === a.bank)) a.bank = BANKS[0]?.short; });
   renderAccounts();
