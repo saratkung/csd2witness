@@ -21,6 +21,7 @@
 | `docs/index.html` | ตัวแอป (ไฟล์เดียว พร้อมใช้) |
 | `_source/app.html` | หน้าเว็บ (ฟอร์ม พรีวิว ตัวสร้าง .docx) |
 | `_source/template.json` | แม่แบบ Word หมายเรียกพยานเอกสาร (ใส่ช่องกรอกไว้แล้ว) |
+| `_source/template-phone.json` | แม่แบบ Word หนังสือขอข้อมูลค่ายมือถือ (ใส่ช่องกรอกไว้แล้ว) |
 | `_source/template-letter.json` | แม่แบบ Word หนังสือขอข้อมูล (ใส่ช่องกรอกไว้แล้ว) |
 | `_source/logo.webp` | โลโก้ |
 | `_source/build.js` | รวมทุกอย่างเป็นไฟล์ HTML ไฟล์เดียว |
@@ -35,6 +36,7 @@ node _source/build.js
 รูปลายเซ็นผู้ออกหมาย ชื่อ/เบอร์เจ้าหน้าที่ และแม่แบบต้นฉบับ เก็บไว้ใน `_source/private/` ซึ่งไม่ขึ้น git
 - `_source/private/template-original.docx` — แม่แบบ Word ต้นฉบับ (หมายเรียก)
 - `_source/private/template-letter-original.docx` — แม่แบบ Word ต้นฉบับ (หนังสือขอข้อมูล)
+- `_source/private/template-phone-original.docx` — แม่แบบ Word ต้นฉบับ (ค่ายมือถือ, ตัวอย่าง True) → `prepare-phone.js`
 - `_source/private/prepare-template.js` — แปลงแม่แบบต้นฉบับทั้งสองแบบเป็น `template*.json` + `private.json` (เรียก `prepare-letter.js` ต่อให้เอง)
 - `_source/private/private.json` — รูปลายเซ็น + ค่าเริ่มต้นผู้ลงนาม/ผู้ประสานงาน
 - `_source/private/prepare-contacts.js` — อ่านไฟล์ Excel รายชื่อกำลังพล (วางไว้ที่โฟลเดอร์โปรเจกต์) คัดเฉพาะระดับสารวัตรขึ้นไป → dropdown "เลือกผู้ประสานงาน" (มีเฉพาะเวอร์ชันในเครื่อง)

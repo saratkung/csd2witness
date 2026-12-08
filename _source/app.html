@@ -236,6 +236,9 @@
   @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes flash { 0% { background: #ffd84d; box-shadow: 0 0 0 3px rgba(255,200,0,.6); } 100% { box-shadow: 0 0 0 0 rgba(255,200,0,0); } }
 
+  /* ส่วนเฉพาะประเภทหนังสือ (ธนาคาร / ค่ายมือถือ) */
+  body[data-type="bank"] [data-type-only="phone"], body[data-type="phone"] [data-type-only="bank"] { display: none !important; }
+  .phone-net { font-weight: 700; }
   /* ผู้ลงนาม (ค่าคงที่) */
   .signer-fixed { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 10px 14px; border-radius: 10px;
     background: var(--blue-100); border: 1px dashed #bcd0ff; }
@@ -478,7 +481,7 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } #splash .sp-bar i { width: 100%; } }
 </style>
 </head>
-<body class="loading">
+<body class="loading" data-type="bank">
 <!-- หน้า loading: อยู่บนสุดของ body เพื่อให้แสดงทันทีระหว่างที่สคริปต์และแม่แบบกำลังโหลด -->
 <div id="splash" role="status" aria-live="polite">
   <div class="sp-papers" aria-hidden="true">
@@ -552,7 +555,7 @@
 <main>
   <div>
     <!-- รูปแบบหนังสือ (ธนาคาร): หมายเรียกพยานเอกสาร / หนังสือขอความอนุเคราะห์ขอข้อมูล -->
-    <div class="fmt-switch" id="fmtSwitch" role="tablist" aria-label="รูปแบบหนังสือ">
+    <div class="fmt-switch" id="fmtSwitch" data-type-only="bank" role="tablist" aria-label="รูปแบบหนังสือ">
       <button role="tab" data-fmt="summons"><span class="fi">📜</span><span><b>หมายเรียกพยานเอกสาร</b><small>ป.วิ.อาญา ม.132 · มีใบรับหมาย</small></span></button>
       <button role="tab" data-fmt="letter"><span class="fi">✉️</span><span><b>หนังสือขอข้อมูล</b><small>ขอความอนุเคราะห์ · ม.52 และ 132(3)</small></span></button>
       <i class="fmt-pill"></i>
@@ -580,15 +583,17 @@
       <details data-only="letter">
         <summary>แก้ไขข้อความในหนังสือ (เหตุ / อำนาจตามกฎหมาย / ข้อความท้าย)</summary>
         <div class="grid" style="margin-top:8px">
-          <div class="c6"><label>ด้วยเจ้าหน้าที่ตำรวจ[หน่วย] … (ส่วนก่อนชื่อข้อหา)</label><input type="text" id="reasonL"></div>
-          <div class="c6"><label>… (ส่วนหลังชื่อข้อหา ก่อนจำนวนบัญชี)</label><input type="text" id="reasonL2"></div>
+          <div class="c6" data-type-only="bank"><label>ด้วยเจ้าหน้าที่ตำรวจ[หน่วย] … (ส่วนก่อนชื่อข้อหา)</label><input type="text" id="reasonL"></div>
+          <div class="c6" data-type-only="bank"><label>… (ส่วนหลังชื่อข้อหา ก่อนจำนวนบัญชี)</label><input type="text" id="reasonL2"></div>
+          <div class="c6" data-type-only="phone"><label>ด้วยเจ้าหน้าที่ตำรวจ [หน่วย] … (ส่วนก่อนชื่อข้อหา)</label><input type="text" id="reasonP"></div>
+          <div class="c6" data-type-only="phone"><label>… (ส่วนหลังชื่อข้อหา ก่อนจำนวนหมายเลข)</label><input type="text" id="reasonP2"></div>
           <div class="c6"><label>อำนาจตามกฎหมาย</label><input type="text" id="legalText"></div>
           <div class="c6"><label>ข้อความขอบคุณท้ายย่อหน้า</label><input type="text" id="closingL"></div>
         </div>
       </details>
     </section>
 
-    <section class="card">
+    <section class="card" data-type-only="bank">
       <h2><span class="n">2</span>บัญชีที่ขอข้อมูล</h2>
       <table class="acc" id="accTable">
         <colgroup><col style="width:27%"><col style="width:27%"><col><col style="width:38px"></colgroup>
@@ -600,7 +605,21 @@
         <button id="btnPaste" class="paste-btn">📋 วางจาก Excel</button>
         <button class="ghost danger" id="btnClearAcc" title="ลบบัญชีทั้งหมด">ล้างทั้งหมด</button>
       </div>
-      <div class="hint" style="margin-top:6px">ไม่ทราบเลขบัญชี เว้นว่างได้ ใส่แค่ธนาคารกับชื่อบัญชี · บัญชีต่างธนาคารแยกเป็นหนังสือคนละฉบับอัตโนมัติ · copy แถวจาก Excel แล้วกด Ctrl+V ในช่องบัญชีได้เลย</div>
+      <div class="hint" style="margin-top:6px" data-x="acc-hint">ไม่ทราบเลขบัญชี เว้นว่างได้ ใส่แค่ธนาคารกับชื่อบัญชี · บัญชีต่างธนาคารแยกเป็นหนังสือคนละฉบับอัตโนมัติ · copy แถวจาก Excel แล้วกด Ctrl+V ในช่องบัญชีได้เลย</div>
+    </section>
+
+    <section class="card" data-type-only="phone">
+      <h2><span class="n">2</span>หมายเลขโทรศัพท์ที่ขอข้อมูล</h2>
+      <table class="acc" id="phoneTable">
+        <colgroup><col style="width:34%"><col><col style="width:38px"></colgroup>
+        <thead><tr><th>เครือข่าย</th><th>หมายเลขโทรศัพท์</th><th></th></tr></thead>
+        <tbody id="phoneRows"></tbody>
+      </table>
+      <div class="row" style="margin-top:8px">
+        <button id="btnAddPhone">+ เพิ่มหมายเลข</button>
+        <button class="ghost danger" id="btnClearPhone">ล้างทั้งหมด</button>
+      </div>
+      <div class="hint" style="margin-top:6px">ทรู/ดีแทค รวมเป็นหนังสือฉบับเดียวถึงบริษัททรูมูฟ เอช · ค่ายต่างกันแยกเป็นหนังสือคนละฉบับอัตโนมัติ · วางหลายหมายเลขพร้อมกัน (ขึ้นบรรทัดใหม่) ในช่องหมายเลขได้เลย</div>
     </section>
 
     <section class="card">
@@ -622,7 +641,8 @@
         <div class="c1" data-only="summons"><label>ภายในวันที่</label><input type="date" id="dueDate"></div>
         <div class="c1" data-only="summons"><label>เวลา (น.)</label><input type="text" id="dueTime" placeholder="16.30"></div>
         <div class="c6 hint" data-only="summons" style="margin-top:-4px">เว้นวันที่ว่างไว้ได้ ช่องในหนังสือจะเป็นเส้นว่างให้เขียนเอง</div>
-        <div class="c6" data-only="letter"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmail" inputmode="email" placeholder="อีเมลของหน่วย"></div>
+        <div class="c6" data-only="letter" data-type-only="bank"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmail" inputmode="email" placeholder="อีเมลของหน่วย"></div>
+        <div class="c6" data-type-only="phone"><label>ให้ค่ายมือถือส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmailPhone" inputmode="email" placeholder="อีเมลของหน่วย"></div>
         <div class="c6 contact-pick" id="contactPickWrap">
           <label>เลือกผู้ประสานงาน (ระดับสารวัตรขึ้นไป)</label>
           <div class="row" style="flex-wrap:nowrap">
@@ -727,6 +747,7 @@
 <script>
 const TEMPLATE = /*__TEMPLATE__*/null;               // หมายเรียกพยานเอกสาร
 const TEMPLATE_LETTER = /*__TEMPLATE_LETTER__*/null; // หนังสือขอความอนุเคราะห์ขอข้อมูล
+const TEMPLATE_PHONE = /*__TEMPLATE_PHONE__*/null;   // หนังสือขอข้อมูลค่ายมือถือ
 // รายชื่อผู้ประสานงานระดับสารวัตรขึ้นไป (ใส่ตอน build จาก _source/private — เวอร์ชันสาธารณะเป็นรายการว่าง)
 let CONTACTS = /*__CONTACTS__*/[];
 
@@ -738,6 +759,7 @@ const DEFAULT_SETTINGS = {
   unitParent: 'กองบัญชาการตำรวจสอบสวนกลาง',
   unitRoad: 'พหลโยธิน', unitSub: 'จอมพล', unitDist: 'จตุจักร', unitProv: 'กรุงเทพฯ',
   unitAddr1: 'ถนนพหลโยธิน แขวงจอมพล เขตจตุจักร', unitAddr2: 'กรุงเทพมหานคร 10900', unitEmail: '',
+  unitEmailPhone: 'police2csd@cib.go.th', // อีเมลราชการของหน่วย (ตามตัวอย่างหนังสือถึงค่ายมือถือ)
   contactName: '',
   contactPos: '',
   contactTel: '',
@@ -791,6 +813,14 @@ const REQUEST_ITEMS = {
     { t: 'ข้อมูลอุปกรณ์ (Device ID / รุ่นโทรศัพท์) ที่ผูกกับแอปพลิเคชัน', on: false },
     { t: 'บัญชีอื่นที่เปิดไว้ภายใต้ชื่อเดียวกัน', on: false },
   ],
+  phone: [
+    { t: 'ชื่อ ที่อยู่ผู้จดทะเบียน', on: true },
+    { t: 'ข้อมูลการใช้โทรศัพท์เข้า-ออก', on: true },
+    { t: 'หมายเลขประจำเครื่อง (IMEI) พร้อมตำแหน่งที่ใช้งานโทรศัพท์', on: true },
+    { t: 'ข้อมูลการใช้งานอินเตอร์เน็ต (data)', on: true },
+    { t: 'ข้อมูลการเติมเงิน / ชำระค่าบริการ', on: false },
+    { t: 'หมายเลขอื่นที่จดทะเบียนในชื่อเดียวกัน', on: false },
+  ],
   letter: [
     { t: 'หมายเลขบัญชีทุกบัญชี ชื่อ-สกุล ที่อยู่และหมายเลขโทรศัพท์ของผู้เปิดบัญชีที่แจ้งไว้ขณะเปิดบัญชี', on: true },
     { t: 'ข้อมูลหมายเลขโทรศัพท์ที่ผูกบัญชีพร้อมเพย์ไว้กับบัญชีนี้', on: true },
@@ -803,6 +833,7 @@ const REQUEST_ITEMS = {
 };
 // วิธีเชื่อมรายการ: หมายเรียก "ก ข และค" / หนังสือขอข้อมูล "ก, ข, ค"
 const joinRequest = (items, f) => f === 'letter' ? items.join(', ')
+  : f === 'phone' ? (items.length > 1 ? items.slice(0, -1).join(' ') + 'และ' + items.at(-1) : (items[0] || '')) // ตามตัวอย่าง True
   : items.length > 1 ? items.slice(0, -1).join(' ') + ' และ' + items.at(-1) : (items[0] || '');
 const DEFAULT_TEXT = {
   reason: 'การสืบสวนกรณีติดตามบุคคลตามหมายจับในคดี',
@@ -813,6 +844,8 @@ const DEFAULT_TEXT = {
   reasonL2: 'ซึ่งจากการสืบสวนพบว่ามีบุคคลผู้เกี่ยวข้องในคดี ซึ่งน่าเชื่อได้ว่ามีการใช้บัญชีของท่าน',
   legalText: 'จึงเรียนมายังท่านโดยอาศัยอำนาจ ตามประมวลกฎหมายวิธีพิจารณาความอาญา พุทธศักราช 2477 มาตรา 52 และ 132(3) เพื่อขอทราบข้อมูล',
   closingL: 'และขอความขอบคุณท่านมา ณ โอกาสนี้',
+  reasonP: 'ได้ทำการสืบสวนติดตามจับกุมบุคคลตามหมายจับ ความผิดฐาน',
+  reasonP2: 'ซึ่งจากการสืบสวนพบว่ามีการใช้งานหมายเลขโทรศัพท์ ในเครือข่ายของท่าน ที่เกี่ยวข้อง',
 };
 const TH_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -938,8 +971,9 @@ const DOC_TYPES = [
   { id: 'bank', label: 'ขอข้อมูลบัญชีธนาคาร', icon: ICON_BANK, art: ART_BANK, ready: true,
     desc: 'ร่างหนังสือถึงธนาคาร ขอข้อมูลเปิดบัญชี Statement สถานที่กดเงิน และ IP Address',
     meta: '2 รูปแบบ · 16 ธนาคาร · วางจาก Excel ได้' },
-  { id: 'phone', label: 'ขอข้อมูลค่ายมือถือ', icon: ICON_PHONE, art: ART_PHONE, ready: false,
-    desc: 'หมายเรียกพยานเอกสารถึงผู้ให้บริการโทรศัพท์มือถือ (AIS / True / NT)' },
+  { id: 'phone', label: 'ขอข้อมูลค่ายมือถือ', icon: ICON_PHONE, art: ART_PHONE, ready: true,
+    desc: 'หนังสือขอข้อมูลผู้จดทะเบียน ประวัติการโทร IMEI ตำแหน่ง และการใช้อินเทอร์เน็ต ถึงผู้ให้บริการมือถือ',
+    meta: 'ทรู/ดีแทค · เอไอเอส · NT' },
   { id: 'more', label: 'แบบฟอร์มอื่น', icon: ICON_PLUS, art: ART_MORE, ready: false,
     desc: 'เพิ่มแบบหนังสือใหม่ได้ เพียงส่งไฟล์ Word ตัวอย่างมา' },
 ];
@@ -987,10 +1021,17 @@ function enterApp(type) {
   const t = DOC_TYPES.find(x => x.id === type);
   if (!t || !t.ready) return;
   currentType = type;
-  if (type === 'bank') showHome('bank'); // ธนาคาร → เลือกรูปแบบหนังสือก่อน
+  if (type === 'bank') return showHome('bank'); // ธนาคาร → เลือกรูปแบบหนังสือก่อน
+  // ค่ายมือถือ → เข้าฟอร์มเลย (มีรูปแบบเดียว)
+  const h = $('home');
+  setType(type);
+  h.querySelector(`.tile[data-type="${type}"]`)?.classList.add('chosen');
+  h.classList.add('leave');
+  setTimeout(() => { h.classList.remove('show', 'leave'); document.body.classList.remove('loading'); fitPages(); window.scrollTo(0, 0); }, 420);
 }
 function enterFormat(f) {
   const h = $('home');
+  if (currentType !== 'bank') setType('bank');
   setFormat(f, false);
   h.querySelector(`.tile[data-fmt="${f}"]`)?.classList.add('chosen');
   h.classList.add('leave');
@@ -1019,6 +1060,7 @@ document.addEventListener('click', e => {
   const sw = e.target.closest('#fmtSwitch [data-fmt]');
   if (sw) return setFormat(sw.dataset.fmt);
   if (e.target.closest('#docTypes [data-type="bank"]')) return showHome('bank');
+  if (e.target.closest('#docTypes [data-type="phone"]')) { if (currentType !== 'phone') setType('phone'); return; }
   if (e.target.closest('[data-home]') || e.target.closest('header.top .logo')) showHome('types');
 });
 
@@ -1032,7 +1074,7 @@ function initForm() {
   $('docNo').value = S.nextDocNo || '';
   $('issueDate').value = todayISO();
   for (const k of Object.keys(DEFAULT_TEXT)) $(k).value = DEFAULT_TEXT[k];
-  for (const k of ['contactName', 'contactPos', 'contactTel', 'unitEmail']) $(k).value = S[k] || '';
+  for (const k of ['contactName', 'contactPos', 'contactTel', 'unitEmail', 'unitEmailPhone']) $(k).value = S[k] || '';
   syncSigner();
   $('useSignature').checked = HAS_SIGNATURE && !!S.useSignature;
   $('useSignature').disabled = !HAS_SIGNATURE;
@@ -1042,13 +1084,14 @@ function initForm() {
   $('fromDate').value = `${new Date().getFullYear()}-01-01`;
   $('reqChecks').addEventListener('change', e => {
     const c = e.target.closest('[data-req]'); if (!c) return;
-    reqState[fmt].on[+c.dataset.req] = c.checked;
+    reqState[reqKey()].on[+c.dataset.req] = c.checked;
     lastKey = 'requestText'; composeRequest();
   });
-  $('requestText').addEventListener('input', () => { reqState[fmt].text = $('requestText').value; });
+  $('requestText').addEventListener('input', () => { reqState[reqKey()].text = $('requestText').value; });
   initContactPick();
   renderReqChecks();
   renderAccounts();
+  renderPhones();
 }
 // ---------------- รูปลายมือชื่อที่เลือกเอง (อ่านในเบราว์เซอร์ ไม่ส่งออก ไม่เก็บ) ----------------
 // แทนรูป word/media/image2.png ของทั้งสองแม่แบบ — ปิด/รีโหลดหน้าแล้วหาย
@@ -1242,17 +1285,17 @@ function contactsFromSheets(sheets) {
 function renderReqChecks() {
   const box = $('reqChecks');
   box.innerHTML = '';
-  REQUEST_ITEMS[fmt].forEach((it, i) => {
+  REQUEST_ITEMS[reqKey()].forEach((it, i) => {
     const l = document.createElement('label');
-    l.innerHTML = `<input type="checkbox" data-req="${i}" ${reqState[fmt].on[i] ? 'checked' : ''}><span></span>`;
+    l.innerHTML = `<input type="checkbox" data-req="${i}" ${reqState[reqKey()].on[i] ? 'checked' : ''}><span></span>`;
     l.querySelector('span').textContent = it.t;
     box.appendChild(l);
   });
-  $('requestText').value = reqState[fmt].text;
+  $('requestText').value = reqState[reqKey()].text;
 }
 function composeRequest() {
-  const items = REQUEST_ITEMS[fmt].filter((_, i) => reqState[fmt].on[i]).map(i => i.t);
-  $('requestText').value = reqState[fmt].text = joinRequest(items, fmt);
+  const items = REQUEST_ITEMS[reqKey()].filter((_, i) => reqState[reqKey()].on[i]).map(i => i.t);
+  $('requestText').value = reqState[reqKey()].text = joinRequest(items, reqKey());
   update();
 }
 function bankOptions(sel) {
@@ -1489,8 +1532,205 @@ document.querySelector('main').addEventListener('input', e => {
   update();
 });
 
+// ---------------- หนังสือขอข้อมูลค่ายมือถือ ----------------
+// เครือข่าย → บริษัทผู้รับหนังสือ (ทรู/ดีแทค ควบรวมกันแล้ว: หนังสือฉบับเดียวถึงบริษัททรูมูฟ เอช ตามตัวอย่างของหน่วย)
+// verified=false → ชื่อบริษัท/ตำแหน่งผู้รับยังไม่ได้ยืนยันจากหนังสือจริง (แก้ได้ในโค้ดนี้)
+const CARRIERS = [
+  { id: 'true', name: 'ทรู', nets: ['TRUE', 'DTAC'], verified: true,
+    letterTo: 'กรรมการผู้จัดการ บริษัท ทรูมูฟ เอช ยูนิเวอร์แซล คอมมิวนิเคชัน จำกัด' },
+  { id: 'ais', name: 'เอไอเอส', nets: ['AIS'], verified: false,
+    letterTo: 'กรรมการผู้จัดการ บริษัท แอดวานซ์ ไวร์เลส เน็ทเวอร์ค จำกัด' },
+  { id: 'nt', name: 'NT', nets: ['NT'], verified: false,
+    letterTo: 'กรรมการผู้จัดการใหญ่ บริษัท โทรคมนาคมแห่งชาติ จำกัด (มหาชน)' },
+];
+const NETS = ['TRUE', 'DTAC', 'AIS', 'NT'];
+const carrierOf = net => CARRIERS.find(c => c.nets.includes(net)) || CARRIERS[0];
+let phones = [{ net: 'TRUE', no: '' }];
+let newPhoneFrom = -1;
+// รู้จักชื่อเครือข่ายที่พิมพ์/วางมา
+function netOf(text) {
+  const t = String(text || '').toLowerCase().replace(/\s+/g, '');
+  if (/dtac|ดีแทค/.test(t)) return 'DTAC';
+  if (/true|ทรู/.test(t)) return 'TRUE';
+  if (/ais|เอไอเอส|แอดวานซ์|12call|one-2-call/.test(t)) return 'AIS';
+  if (/^nt$|\bnt\b|my|cat|tot|ทีโอที|โทรคมนาคมแห่งชาติ/.test(t)) return 'NT';
+  return null;
+}
+const phoneDigits = s => String(s || '').replace(/\D/g, '');
+function phoneIssue(no, i) {
+  const d = phoneDigits(no);
+  if (!d) return '';
+  const msgs = [];
+  if (/[^\d\s\-+()]/.test(no)) msgs.push('มีตัวอักษรที่ไม่ใช่ตัวเลข');
+  if (d.length !== 10) msgs.push(d.length === 9 ? 'มี 9 หลัก — เลข 0 ข้างหน้าหายหรือเปล่า?' : `มี ${d.length} หลัก (เบอร์มือถือมี 10 หลัก)`);
+  else if (!/^0[689]/.test(d)) msgs.push('ไม่ใช่รูปแบบเบอร์มือถือ (06/08/09)');
+  if (phones.some((p, k) => k !== i && phoneDigits(p.no) === d)) msgs.push('หมายเลขซ้ำ');
+  return msgs.join(' · ');
+}
+function renderPhones() {
+  const tb = $('phoneRows');
+  tb.innerHTML = '';
+  phones.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><select class="phone-net">${NETS.map(n => `<option ${n === p.net ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+      <td><input type="text" placeholder="เช่น 0812345678" inputmode="tel"><div class="acc-warn"></div></td>
+      <td><button class="ghost danger" title="ลบ">✕</button></td>`;
+    const [sel, no] = tr.querySelectorAll('select, input');
+    no.value = p.no;
+    sel.onchange = () => { p.net = sel.value; update(); };
+    no.oninput = () => { p.no = no.value; lastKey = 'phone:' + i; update(); };
+    // วางหลายหมายเลขพร้อมกัน (แต่ละบรรทัด: หมายเลข [เครือข่าย])
+    no.addEventListener('paste', e => {
+      const text = e.clipboardData?.getData('text') || '';
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => phoneDigits(l).length >= 9);
+      if (lines.length < 2) return;
+      e.preventDefault();
+      const add = lines.map(l => ({ net: netOf(l) || p.net, no: (l.match(/[\d\-\s]{9,}/) || [''])[0].replace(/\D/g, '') }));
+      const keep = phones.filter((x, k) => k !== i ? (x.no.trim()) : false);
+      newPhoneFrom = keep.length;
+      phones = [...keep, ...add];
+      renderPhones();
+      toast(`เพิ่ม ${add.length} หมายเลข`);
+    });
+    tr.querySelector('button').onclick = () => { if (phones.length > 1) { phones.splice(i, 1); renderPhones(); } };
+    if (newPhoneFrom >= 0 && i >= newPhoneFrom) { tr.className = 'new'; tr.style.setProperty('--i', Math.min(i - newPhoneFrom, 20)); }
+    tb.appendChild(tr);
+  });
+  newPhoneFrom = -1;
+  update();
+}
+function refreshPhoneWarnings() {
+  $('phoneRows').querySelectorAll('tr').forEach((tr, i) => {
+    const msg = phones[i] ? phoneIssue(phones[i].no, i) : '';
+    tr.querySelector('input').classList.toggle('warn', !!msg);
+    tr.querySelector('.acc-warn').textContent = msg ? '⚠ ' + msg : '';
+  });
+}
+$('btnAddPhone').onclick = () => {
+  const last = phones.at(-1);
+  phones.push({ net: last ? last.net : 'TRUE', no: '' });
+  newPhoneFrom = phones.length - 1;
+  renderPhones();
+  $('phoneRows').lastElementChild.querySelector('input').focus();
+};
+$('btnClearPhone').onclick = () => {
+  if (phones.some(p => p.no.trim()) && !confirm(`ลบหมายเลขทั้งหมด ${phones.length} รายการ?`)) return;
+  phones = [{ net: phones[0]?.net || 'TRUE', no: '' }];
+  renderPhones();
+};
+
+// รวมเป็นรายหนังสือ: แยกตามบริษัทผู้รับ
+function buildPhoneDocs() {
+  const groups = [];
+  for (const p of phones) {
+    const c = carrierOf(p.net);
+    let g = groups.find(x => x.c === c);
+    if (!g) groups.push(g = { c, list: [] });
+    g.list.push(p);
+  }
+  const issue = thDate($('issueDate').value) || { day: '', month: '', year: '' };
+  const from = thDateStr($('fromDate').value);
+  const to = $('toPresent').checked ? 'ปัจจุบัน' : (thDateStr($('toDate').value) ? 'วันที่ ' + thDateStr($('toDate').value) : '');
+  const base = parseInt($('docNo').value, 10);
+  const email = $('unitEmailPhone').value.trim();
+  return groups.map((g, i) => {
+    const key = 'c:' + g.c.id;
+    const auto = isNaN(base) ? '' : String(base + i);
+    const docNo = docNoOverride[key] ?? auto;
+    const warns = [];
+    if (!docNo) warns.push('ยังไม่ได้ใส่เลขที่หนังสือ');
+    if (!$('issueDate').value) warns.push('ยังไม่ได้เลือกวันที่หนังสือ');
+    if (!from) warns.push('ยังไม่ได้ใส่วันที่เริ่มต้นของข้อมูล');
+    if (!to) warns.push('ยังไม่ได้ใส่วันที่สิ้นสุดของข้อมูล');
+    if (!email) warns.push('ยังไม่ได้ใส่อีเมลที่ให้ค่ายมือถือส่งข้อมูล');
+    g.list.forEach((p, k) => {
+      if (!p.no.trim()) warns.push(`หมายเลขที่ ${k + 1}: ยังไม่ได้ใส่หมายเลข`);
+      else { const m = phoneIssue(p.no, phones.indexOf(p)); if (m) warns.push(`${phoneDigits(p.no)}: ${m}`); }
+    });
+    if (!g.c.verified) warns.push(`ชื่อบริษัท/ตำแหน่งผู้รับของ${g.c.name}ยังไม่ได้ยืนยันกับหนังสือจริง`);
+    const contactName = $('contactName').value.trim(), contactPos = $('contactPos').value.trim();
+    const v = {
+      format: 'phone',
+      docPrefix: S.docPrefix, docNo, unit: S.unit, unitAddr1: S.unitAddr1, unitAddr2: S.unitAddr2,
+      issueDay: issue.day, issueMonth: issue.month, issueYear: issue.year,
+      subject: $('subject').value.trim(), letterTo: g.c.letterTo,
+      reasonP: $('reasonP').value.trim(), charge: $('charge').value.trim(), reasonP2: $('reasonP2').value.trim(),
+      count: String(g.list.length),
+      phones: g.list.map(p => `${phoneDigits(p.no)} ${p.net}`),
+      legalText: $('legalText').value.trim(),
+      requestText: $('requestText').value.trim().replace(/\s+/g, ' '),
+      rangeText: `ตั้งแต่วันที่ ${from} ถึง ${to}`,
+      email, closingL: $('closingL').value.trim(),
+      deliveryText: `เพื่อประกอบการสืบสวนสอบสวนคดีอาญา ขอให้ท่านส่งข้อมูลดังกล่าวให้เจ้าหน้าที่ตำรวจ ${S.unit} ทางจดหมายอิเล็กทรอนิกส์ (ในรูปแบบไฟล์ Excel) ไปยัง Email: ${email} ทั้งนี้ได้มอบหมายให้ ${contactName} ตำแหน่ง ${contactPos} เป็นผู้ติดต่อประสานงาน ผลเป็นประการใดโปรดแจ้งให้ ${S.unit} ทราบด้วย ${$('closingL').value.trim()}`.replace(/\s+/g, ' '),
+      contactName, contactPos, contactTel: $('contactTel').value.trim(),
+      signerRank: $('signerRank').value.trim(), signerName: $('signerName').value.trim(), signerPos: $('signerPos').value.trim(),
+      signature: $('useSignature').checked,
+    };
+    const fileName = `นส.ขอข้อมูลค่าย ${g.c.name} ${docNo}_${issue.year || ''} ${S.unitShort}.docx`.replace(/[\\/:*?"<>|]/g, '-');
+    return { bank: { name: 'บริษัท' + g.c.name, short: key }, v, warns, fileName, auto, countText: `${g.list.length} หมายเลข` };
+  });
+}
+
+// บรรทัดหมายเลข: บรรทัดละ 2 หมายเลข
+const phoneLines = list => { const out = []; for (let i = 0; i < list.length; i += 2) out.push(list.slice(i, i + 2)); return out; };
+function makePhoneDocx(v) {
+  let xml = atobUtf8(TEMPLATE_PHONE.parts['word/document.xml']);
+  const lines = phoneLines(v.phones).map(([p1, p2]) => p2 ? fill(TEMPLATE_PHONE.linePair, { p1, p2 }) : fill(TEMPLATE_PHONE.lineSingle, { p1 }));
+  xml = xml.replace('{{@phones}}', lines.join('')).replace('{{@signature}}', v.signature ? TEMPLATE_PHONE.slots.signature : '');
+  xml = fill(xml, v);
+  const entries = Object.entries(TEMPLATE_PHONE.parts).map(([name, b64]) =>
+    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(sigPartB64(name, b64))]);
+  return zipStore(entries, DOCX_MIME);
+}
+// พรีวิว (A4 แบบเดียวกับหนังสือขอข้อมูลธนาคาร)
+function renderPhoneLetter(v, idx) {
+  const NB = '&nbsp;';
+  return `<div class="pg letter">
+  <img class="garuda" src="${img('image1.png', 'image/png', TEMPLATE_PHONE)}" alt="">
+  <div class="hdr">
+    <p>ที่ ตช ${escH(v.docPrefix)}<b>${F(v.docNo, 'doc:' + idx)}</b></p>
+    <div class="addr">${escH(v.unit)}<br>${escH(v.unitAddr1)}<br>${escH(v.unitAddr2)}</div>
+  </div>
+  <p style="margin-top:14mm;padding-left:88mm">${F(v.issueDay, 'issueDate')}${NB.repeat(3)}${F(v.issueMonth, 'issueDate')}${NB.repeat(2)}${F(v.issueYear, 'issueDate')}</p>
+  <p style="margin-top:8mm">เรื่อง${NB.repeat(2)}${F(v.subject, 'subject')}</p>
+  <p style="margin-top:2mm">เรียน${NB.repeat(2)}${escH(v.letterTo)}</p>
+  <p class="ind just">ด้วยเจ้าหน้าที่ตำรวจ ${escH(v.unit)} ${F(v.reasonP, 'reasonP')} “${F(v.charge, 'charge')}” ${F(v.reasonP2, 'reasonP2')} จำนวน ${F(v.count, 'phoneRows')} หมายเลข ได้แก่</p>
+  <div class="accs" style="margin:2mm 0;padding-left:25mm">
+    ${phoneLines(v.phones).map((pair, r) => `<p style="text-indent:0;padding-left:0">${pair.map((p, k) => {
+      const [num, net] = p.split(' ');
+      return `หมายเลข ${F(num, 'phone:' + (r * 2 + k))} ${escH(net || '')}`;
+    }).join(`${NB.repeat(6)},`)}</p>`).join('')}
+  </div>
+  <p class="ind just">${F(v.legalText, 'legalText')}${F(v.requestText, 'requestText')} ${F(v.rangeText, 'fromDate')}</p>
+  <p class="ind just">เพื่อประกอบการสืบสวนสอบสวนคดีอาญา ขอให้ท่านส่งข้อมูลดังกล่าวให้เจ้าหน้าที่ตำรวจ ${escH(v.unit)} ทางจดหมายอิเล็กทรอนิกส์ (ในรูปแบบไฟล์ Excel) ไปยัง Email: ${F(v.email, 'unitEmailPhone')} ทั้งนี้ได้มอบหมายให้ ${F(v.contactName, 'contactName')} ตำแหน่ง ${F(v.contactPos, 'contactPos')} เป็นผู้ติดต่อประสานงาน ผลเป็นประการใดโปรดแจ้งให้ ${escH(v.unit)} ทราบด้วย ${F(v.closingL, 'closingL')}</p>
+  <p class="ind" style="margin-top:3mm">จึงเรียนมาเพื่อโปรดทราบและพิจารณาดำเนินการต่อไป</p>
+  <div class="sig2">
+    <div class="closing">ขอแสดงความนับถือ</div>
+    ${v.signature ? `<img class="sigimg" src="${img('image2.png', 'image/png', TEMPLATE_PHONE)}" alt="">` : ''}
+    <div class="rank">${F(v.signerRank, 'signerRank')}</div>
+    <div class="nm" style="top:21mm">( ${F(v.signerName, 'signerName')} )</div>
+    <div class="nm" style="top:28mm">${F(v.signerPos, 'signerPos')}</div>
+  </div>
+  <p style="margin-top:6mm">${F(v.contactName, 'contactName')} ${escH(v.unit)}</p>
+  <p>ผู้ประสานงาน โทร. ${F(v.contactTel, 'contactTel')}</p>
+</div>`;
+}
+
+// ---------------- สลับประเภทหนังสือ (ธนาคาร / ค่ายมือถือ) ----------------
+function setType(t) {
+  currentType = t;
+  document.body.dataset.type = t;
+  document.body.dataset.fmt = t === 'phone' ? 'letter' : fmt; // ค่ายมือถือใช้ช่องแบบหนังสือขอข้อมูล
+  renderTypes();
+  renderReqChecks();
+  prevDocCount = 0;
+  update();
+}
+const reqKey = () => currentType === 'phone' ? 'phone' : fmt;
+
 // ---------------- รวบรวมข้อมูลเป็นรายหนังสือ ----------------
 function buildDocs() {
+  if (currentType === 'phone') return buildPhoneDocs();
   const groups = [];
   for (const a of accounts) {
     let g = groups.find(x => x.bank === a.bank);
@@ -1669,6 +1909,8 @@ window.addEventListener('resize', fitPages);
 function focusField(k) {
   let el;
   if (k.startsWith('acc:')) el = $('accRows').querySelectorAll('tr')[+k.slice(4)]?.querySelector('input');
+  else if (k.startsWith('phone:')) el = $('phoneRows').querySelectorAll('tr')[+k.slice(6)]?.querySelector('input');
+  else if (k === 'phoneRows') el = $('phoneRows').querySelector('input');
   else if (k.startsWith('doc:')) el = document.querySelectorAll('.doc-head input')[+k.slice(4)];
   else if (k === 'bank' || k.startsWith('signer')) { $('btnSettings').click(); return; } // ธนาคาร / ผู้ลงนาม แก้ที่ ⚙ ตั้งค่า
   else el = $(k);
@@ -1686,7 +1928,7 @@ function update() {
   $('outTitle').innerHTML = `ตัวอย่างหนังสือ <span class="count">${docs.length}</span> <span class="hint">ฉบับ</span>`;
   if (docs.length !== prevDocCount) $('outTitle').querySelector('.count').classList.add('bump');
   $('btnAll').textContent = docs.length > 1 ? `⬇ ดาวน์โหลดทั้งหมด (.zip ${docs.length} ฉบับ)` : '⬇ ดาวน์โหลด (.docx)';
-  refreshAccWarnings();
+  if (currentType === 'phone') refreshPhoneWarnings(); else refreshAccWarnings();
   const out = $('outputs');
   const keepScroll = out.scrollTop;
   out.innerHTML = '';
@@ -1695,11 +1937,11 @@ function update() {
     el.className = 'doc-item' + (i < prevDocCount ? ' still' : '');
     el.innerHTML = `
       <div class="doc-head">
-        <span class="t">${i + 1}. ${escH(d.bank.name)} <span class="hint">(${d.v.accounts.length} บัญชี)</span></span>
+        <span class="t">${i + 1}. ${escH(d.bank.name)} <span class="hint">(${d.countText || d.v.accounts.length + ' บัญชี'})</span></span>
         <span class="hint">เลขที่</span><input type="text" value="${escH(d.v.docNo)}">
         <button class="primary cta">⬇ สร้างไฟล์ Word</button>
       </div>
-      <div class="page-wrap"><div class="page-stack">${d.v.format === 'letter' ? renderLetter(d.v, i) : renderPage(d.v, i)}</div></div>
+      <div class="page-wrap"><div class="page-stack">${d.v.format === 'phone' ? renderPhoneLetter(d.v, i) : d.v.format === 'letter' ? renderLetter(d.v, i) : renderPage(d.v, i)}</div></div>
       ${d.warns.length ? `<div class="warns">⚠ ${d.warns.map(escH).join('<br>⚠ ')}</div>` : ''}`;
     const inp = el.querySelector('.doc-head input');
     inp.onchange = () => { if (inp.value.trim() === d.auto) delete docNoOverride[d.bank.short]; else docNoOverride[d.bank.short] = inp.value.trim(); update(); };
@@ -1739,6 +1981,7 @@ function accountParaFor(para, a) {
   });
 }
 function makeDocx(v) {
+  if (v.format === 'phone') return makePhoneDocx(v);
   if (v.format === 'letter') return makeLetterDocx(v);
   let xml = atobUtf8(TEMPLATE.parts['word/document.xml']);
   xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(accountParaFor(TEMPLATE.accountPara, a), a)).join(''))
@@ -1804,8 +2047,8 @@ function saveBlob(blob, name) {
 function zipName(docs) {
   const nums = docs.map(d => d.v.docNo).filter(Boolean);
   const range = nums.length ? (nums.length > 1 ? `${nums[0]}-${nums.at(-1)}` : nums[0]) : '';
-  const kind = docs[0].v.format === 'letter' ? 'หนังสือขอข้อมูล' : 'หมายเรียก';
-  return `${kind} ธนาคาร ${docs.length} ฉบับ ${range}_${docs[0].v.issueYear} ${S.unitShort}.zip`.replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
+  const kind = docs[0].v.format === 'phone' ? 'หนังสือขอข้อมูล ค่ายมือถือ' : docs[0].v.format === 'letter' ? 'หนังสือขอข้อมูล ธนาคาร' : 'หมายเรียก ธนาคาร';
+  return `${kind} ${docs.length} ฉบับ ${range}_${docs[0].v.issueYear} ${S.unitShort}.zip`.replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
 }
 async function download(docs) {
   const missing = docs.filter(d => d.warns.some(w => !w.includes('ยังไม่ได้ยืนยัน')));
