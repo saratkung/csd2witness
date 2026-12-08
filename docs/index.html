@@ -641,6 +641,8 @@
         <div class="sf-label"><span data-only="summons">ผู้ออกหมาย (ลงนาม)</span><span data-only="letter">ผู้ลงนาม</span></div>
         <div class="sf-name" id="signerView"></div>
         <label class="sf-sig"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อ</label>
+        <button type="button" class="paste-btn" id="btnLoadSig" title="เลือกรูปลายเซ็น (PNG/JPG) — อ่านในเครื่องนี้เท่านั้น ไม่ถูกส่งออก ไม่ถูกเก็บ">🖊 เลือกรูปลายเซ็น</button>
+        <input type="file" id="sigFile" accept="image/png,image/jpeg" hidden>
         <input type="hidden" id="signerRank"><input type="hidden" id="signerName"><input type="hidden" id="signerPos">
       </div>
     </section>
@@ -1034,7 +1036,8 @@ function initForm() {
   syncSigner();
   $('useSignature').checked = HAS_SIGNATURE && !!S.useSignature;
   $('useSignature').disabled = !HAS_SIGNATURE;
-  if (!HAS_SIGNATURE) $('useSignature').parentElement.title = 'ยังไม่มีรูปลายเซ็น — ใส่ได้ที่ _source/private (ดู README)';
+  if (!HAS_SIGNATURE) $('useSignature').parentElement.title = 'ยังไม่มีรูปลายเซ็น — กด "เลือกรูปลายเซ็น"';
+  initSignaturePick();
   $('deliverTo').value = S.unit;
   $('fromDate').value = `${new Date().getFullYear()}-01-01`;
   $('reqChecks').addEventListener('change', e => {
@@ -1047,6 +1050,49 @@ function initForm() {
   renderReqChecks();
   renderAccounts();
 }
+// ---------------- รูปลายมือชื่อที่เลือกเอง (อ่านในเบราว์เซอร์ ไม่ส่งออก ไม่เก็บ) ----------------
+// แทนรูป word/media/image2.png ของทั้งสองแม่แบบ — ปิด/รีโหลดหน้าแล้วหาย
+let userSig = null; // base64 PNG
+const SIG_W = 1260, SIG_H = 400; // สัดส่วนเท่ากรอบลายเซ็นในแม่แบบ (47.4 × 15 มม.)
+function initSignaturePick() {
+  $('btnLoadSig').onclick = () => $('sigFile').click();
+  $('sigFile').onchange = async () => {
+    const f = $('sigFile').files[0];
+    $('sigFile').value = '';
+    if (!f) return;
+    try {
+      userSig = await signatureToPng(f);
+      for (const k of Object.keys(IMG)) if (k.endsWith('image2.png')) delete IMG[k]; // ล้างรูปพรีวิวเดิม
+      $('useSignature').disabled = false;
+      $('useSignature').checked = true;
+      $('useSignature').parentElement.title = '';
+      $('btnLoadSig').textContent = '🖊 เปลี่ยนรูปลายเซ็น';
+      update();
+      toast('ใส่รูปลายเซ็นแล้ว (ใช้เฉพาะรอบนี้ ไม่ได้บันทึก)');
+    } catch (err) {
+      console.error(err);
+      toast('อ่านรูปไม่ได้ — ใช้ไฟล์ PNG หรือ JPG');
+    }
+  };
+}
+// ปรับรูปให้พอดีกรอบลายเซ็น (คงสัดส่วน, พื้นหลังโปร่งใส, ตัดพื้นขาวของรูปสแกน)
+async function signatureToPng(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const c = document.createElement('canvas'); c.width = SIG_W; c.height = SIG_H;
+    const g = c.getContext('2d');
+    const s = Math.min(SIG_W / im.width, SIG_H / im.height);
+    const w = im.width * s, h = im.height * s;
+    g.drawImage(im, (SIG_W - w) / 2, (SIG_H - h) / 2, w, h);
+    const d = g.getImageData(0, 0, SIG_W, SIG_H), p = d.data;
+    for (let i = 0; i < p.length; i += 4) if (p[i] > 225 && p[i + 1] > 225 && p[i + 2] > 225) p[i + 3] = 0; // พื้นขาว → โปร่งใส
+    g.putImageData(d, 0, 0);
+    return c.toDataURL('image/png').split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+const sigPartB64 = (name, b64) => (userSig && name === 'word/media/image2.png') ? userSig : b64;
+
 // ผู้ลงนามมาจากค่าตั้งค่า (S) เท่านั้น — ในฟอร์มแสดงอย่างเดียว
 function syncSigner() {
   for (const k of ['signerRank', 'signerName', 'signerPos']) $(k).value = S[k] || '';
@@ -1524,6 +1570,7 @@ const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': 
 const IMG = {};
 function img(name, mime, tpl = TEMPLATE) {
   const key = (tpl === TEMPLATE ? 's:' : 'l:') + name;
+  if (userSig && name === 'image2.png') return `data:image/png;base64,${userSig}`;
   return IMG[key] ??= `data:${mime};base64,${tpl.parts['word/media/' + name]}`;
 }
 // ช่องที่กรอก: key = id ของช่องในฟอร์ม (คลิกในพรีวิวแล้วจะเลื่อนไปที่ช่องนั้น)
@@ -1700,7 +1747,7 @@ function makeDocx(v) {
            .replace('{{@signature}}', v.signature ? TEMPLATE.slots.signature : '');
   xml = fill(xml, v);
   const entries = Object.entries(TEMPLATE.parts).map(([name, b64]) =>
-    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(b64)]);
+    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(sigPartB64(name, b64))]);
   return zipStore(entries, DOCX_MIME);
 }
 // หนังสือขอความอนุเคราะห์ขอข้อมูล: บรรทัดบัญชีมีเลขลำดับอัตโนมัติจาก numbering ของ Word
@@ -1710,7 +1757,7 @@ function makeLetterDocx(v) {
            .replace('{{@signature}}', v.signature ? TEMPLATE_LETTER.slots.signature : '');
   xml = fill(xml, v);
   const entries = Object.entries(TEMPLATE_LETTER.parts).map(([name, b64]) =>
-    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(b64)]);
+    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(sigPartB64(name, b64))]);
   return zipStore(entries, DOCX_MIME);
 }
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
