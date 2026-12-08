@@ -119,6 +119,7 @@
   table.acc input.warn:focus { box-shadow: 0 0 0 4px rgba(231,180,22,.18); }
   .acc-warn { font-size: 11.5px; color: #8a6100; line-height: 1.35; margin-top: 2px; }
   .acc-warn:empty { display: none; }
+  .phone-to > div { margin-top: 10px; }
   table.acc tr.new { animation: rowIn .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
   .paste-btn { border-color: #bcd0ff; color: var(--blue-600); background: var(--blue-100); }
   .paste-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; }
@@ -236,8 +237,12 @@
   @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes flash { 0% { background: #ffd84d; box-shadow: 0 0 0 3px rgba(255,200,0,.6); } 100% { box-shadow: 0 0 0 0 rgba(255,200,0,0); } }
 
-  /* ส่วนเฉพาะประเภทหนังสือ (ธนาคาร / ค่ายมือถือ) */
-  body[data-type="bank"] [data-type-only="phone"], body[data-type="phone"] [data-type-only="bank"] { display: none !important; }
+  /* ส่วนเฉพาะประเภทหนังสือ (ธนาคาร / ค่ายมือถือ / กล้องวงจรปิด) — data-type-only="bank phone" = แสดงหลายประเภท */
+  body[data-type="bank"] [data-type-only]:not([data-type-only~="bank"]),
+  body[data-type="phone"] [data-type-only]:not([data-type-only~="phone"]),
+  body[data-type="cctv"] [data-type-only]:not([data-type-only~="cctv"]) { display: none !important; }
+  table.acc.cctv textarea { width: 100%; resize: vertical; min-height: 38px; font: inherit; }
+  .cctv-signer select { width: 100%; }
   .phone-net { font-weight: 700; }
   /* ผู้ลงนาม (ค่าคงที่) */
   .signer-fixed { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 10px 14px; border-radius: 10px;
@@ -343,8 +348,9 @@
   .home-brand .tag { font-size: 14px; color: #cfd8ea; margin-top: 6px; font-weight: 600; }
   .home-q { margin: 8px 0 0; font-size: 22px; font-weight: 700; text-align: center; animation: rise .5s var(--ease) .08s both; }
   .home-q small { display: block; font-size: 13.5px; font-weight: 400; color: #9fb0d3; margin-top: 6px; }
-  .tiles { display: grid; grid-template-columns: repeat(3, 290px); gap: 22px; }
-  @media (max-width: 920px) { .tiles { grid-template-columns: minmax(0, 340px); } }
+  .tiles { display: grid; grid-template-columns: repeat(4, 262px); gap: 20px; }
+  @media (max-width: 1180px) { .tiles { grid-template-columns: repeat(2, 290px); } }
+  @media (max-width: 680px) { .tiles { grid-template-columns: minmax(0, 340px); } }
   .tile { position: relative; overflow: hidden; text-align: left; color: #fff; padding: 24px 22px 22px; border-radius: 22px; min-height: 230px;
     display: flex; flex-direction: column; gap: 10px; font: inherit; cursor: pointer;
     background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border: 1.5px solid rgba(201,211,230,.22);
@@ -387,6 +393,16 @@
   .p-pin { transform-origin: 50% 100%; animation: pinBounce 1.6s ease-in-out infinite; }
   .p-shadow { transform-origin: center; animation: pinShadow 1.6s ease-in-out infinite; }
   .tile:hover .p-phone { animation-duration: 1.2s; }
+  /* กล้องวงจรปิด: กล้องส่ายซ้าย-ขวา, ไฟบันทึกกะพริบ, กรอบจับภาพบุคคล */
+  .c-cam { transform-origin: 8% 20%; animation: camPan 4s ease-in-out infinite; }
+  .c-rec { animation: recBlink 1.2s steps(2, jump-none) infinite; }
+  .c-beam { animation: beamFade 4s ease-in-out infinite; }
+  .c-frame { transform-origin: center; animation: framePulse 2s ease-in-out infinite; }
+  .tile:hover .c-cam, .tile:hover .c-beam { animation-duration: 1.8s; }
+  @keyframes camPan { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+  @keyframes recBlink { 0% { opacity: 1; } 100% { opacity: .15; } }
+  @keyframes beamFade { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+  @keyframes framePulse { 0%, 100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
   /* แบบฟอร์มอื่น: ปากกาเขียนทีละบรรทัด, ป้าย + เต้น */
   .m-line { stroke-dasharray: 42; stroke-dashoffset: 42; }
   .m-line.l1 { animation: write1 3.6s linear infinite; } .m-line.l2 { animation: write2 3.6s linear infinite; }
@@ -567,10 +583,12 @@
         <div class="c2"><label>เลขที่หนังสือ (เริ่มต้น)</label>
           <div class="row" style="flex-wrap:nowrap"><span class="hint" id="prefixView" style="white-space:nowrap"></span><input type="text" id="docNo" inputmode="numeric"></div></div>
         <div class="c2"><label><span data-only="summons">วันที่ออกหมาย</span><span data-only="letter">วันที่หนังสือ</span></label><input type="date" id="issueDate"></div>
-        <div class="c2"><label>ข้อหา / ฐานความผิด</label><input type="text" id="charge" value="ฉ้อโกง"></div>
+        <div class="c2" data-type-only="bank phone"><label>ข้อหา / ฐานความผิด</label><input type="text" id="charge" value="ฉ้อโกง"></div>
+        <div class="c2" data-type-only="cctv"><label>สืบสวนติดตาม</label><input type="text" id="cctvTarget" placeholder="เช่น กลุ่มสแกมเมอร์"></div>
         <div class="c3" data-only="summons"><label>ผู้กล่าวหา (เว้นว่างได้)</label><input type="text" id="accuser"></div>
         <div class="c3" data-only="summons"><label>ผู้ต้องหา (เว้นว่างได้)</label><input type="text" id="suspect"></div>
-        <div class="c6" data-only="letter"><label>เรื่อง</label><input type="text" id="subject"></div>
+        <div class="c6" data-only="letter" data-type-only="bank phone"><label>เรื่อง</label><input type="text" id="subject"></div>
+        <div class="c6" data-type-only="cctv"><label>เรื่อง</label><input type="text" id="subjectC"></div>
       </div>
       <details data-only="summons">
         <summary>แก้ไขข้อความเหตุที่ขอ / วัตถุประสงค์</summary>
@@ -580,7 +598,7 @@
           <div class="c6"><label>เพื่อ …</label><input type="text" id="purpose"></div>
         </div>
       </details>
-      <details data-only="letter">
+      <details data-only="letter" data-type-only="bank phone">
         <summary>แก้ไขข้อความในหนังสือ (เหตุ / อำนาจตามกฎหมาย / ข้อความท้าย)</summary>
         <div class="grid" style="margin-top:8px">
           <div class="c6" data-type-only="bank"><label>ด้วยเจ้าหน้าที่ตำรวจ[หน่วย] … (ส่วนก่อนชื่อข้อหา)</label><input type="text" id="reasonL"></div>
@@ -619,10 +637,30 @@
         <button id="btnAddPhone">+ เพิ่มหมายเลข</button>
         <button class="ghost danger" id="btnClearPhone">ล้างทั้งหมด</button>
       </div>
+      <div id="phoneTo" class="phone-to"></div>
       <div class="hint" style="margin-top:6px">ทรู/ดีแทค รวมเป็นหนังสือฉบับเดียวถึงบริษัททรูมูฟ เอช · ค่ายต่างกันแยกเป็นหนังสือคนละฉบับอัตโนมัติ · วางหลายหมายเลขพร้อมกัน (ขึ้นบรรทัดใหม่) ในช่องหมายเลขได้เลย</div>
     </section>
 
-    <section class="card">
+    <section class="card" data-type-only="cctv">
+      <h2><span class="n">2</span>เหตุการณ์ และจุดที่ขอดูกล้อง</h2>
+      <div class="grid">
+        <div class="c2"><label>เมื่อวันที่</label><input type="date" id="cctvDate"></div>
+        <div class="c1"><label>เวลา (น.) ถ้ามี</label><input type="text" id="cctvTime" placeholder="14.30"></div>
+        <div class="c3"><label>ใคร</label><input type="text" id="cctvWho"></div>
+        <div class="c6"><label>ทำอะไร (ข้อความก่อนสถานที่)</label><input type="text" id="cctvAction"></div>
+      </div>
+      <table class="acc cctv" style="margin-top:10px">
+        <colgroup><col style="width:46%"><col><col style="width:38px"></colgroup>
+        <thead><tr><th>เรียน (ผู้รับหนังสือ)</th><th>บริเวณ / จุดที่ขอดูกล้อง</th><th></th></tr></thead>
+        <tbody id="cctvRows"></tbody>
+      </table>
+      <div class="row" style="margin-top:8px">
+        <button id="btnAddCctv">+ เพิ่มจุด / ผู้รับ</button>
+      </div>
+      <div class="hint" style="margin-top:6px">1 แถว = หนังสือ 1 ฉบับ · ข้อความในหนังสือ: “…เมื่อวันที่ [วันที่] [ใคร] [ทำอะไร] [บริเวณ] นั้น”</div>
+    </section>
+
+    <section class="card" data-type-only="bank phone">
       <h2><span class="n">3</span>ข้อมูลที่ขอ</h2>
       <div class="checks" id="reqChecks"></div>
       <label style="margin-top:8px">ข้อความที่จะลงในหนังสือ (แก้ไขได้)</label>
@@ -635,7 +673,7 @@
     </section>
 
     <section class="card">
-      <h2><span class="n">4</span><span data-only="summons">กำหนดส่งเอกสาร และผู้ประสานงาน</span><span data-only="letter">ช่องทางส่งข้อมูล และผู้ประสานงาน</span></h2>
+      <h2><span class="n"><span data-type-only="bank phone">4</span><span data-type-only="cctv">3</span></span><span data-only="summons">กำหนดส่งเอกสาร และผู้ประสานงาน</span><span data-only="letter" data-type-only="bank phone">ช่องทางส่งข้อมูล และผู้ประสานงาน</span><span data-type-only="cctv">ผู้มาประสานงาน และผู้ลงนาม</span></h2>
       <div class="grid">
         <div class="c4" data-only="summons"><label>ส่งมอบพยานเอกสารไป ณ</label><input type="text" id="deliverTo"></div>
         <div class="c1" data-only="summons"><label>ภายในวันที่</label><input type="date" id="dueDate"></div>
@@ -652,12 +690,22 @@
             <input type="file" id="contactFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           </div>
         </div>
-        <div class="c3"><label><span data-only="summons">ผู้ประสานงาน (กล่องมุมซ้ายล่าง)</span><span data-only="letter">ผู้ประสานงาน</span></label><input type="text" id="contactName"></div>
+        <div class="c3"><label><span data-only="summons">ผู้ประสานงาน (กล่องมุมซ้ายล่าง)</span><span data-only="letter" data-type-only="bank phone">ผู้ประสานงาน</span><span data-type-only="cctv">ผู้มาประสานงาน (ไปติดต่อขอดูกล้อง)</span></label><input type="text" id="contactName"></div>
         <div class="c2"><label>ตำแหน่ง</label><input type="text" id="contactPos"></div>
         <div class="c1"><label>โทร.</label><input type="text" id="contactTel"></div>
       </div>
       <!-- ผู้ลงนาม (ผู้กำกับ) เป็นค่าคงที่ — แสดงอย่างเดียว แก้ได้ที่ ⚙ ตั้งค่า -->
-      <div class="signer-fixed">
+      <!-- หนังสือขอดูกล้อง: สารวัตรเป็นผู้ลงนาม (เลือกจากรายชื่อเดียวกับ dropdown ผู้ประสานงาน) -->
+      <div class="cctv-signer" data-type-only="cctv" style="margin-top:12px">
+        <label>ผู้ลงนาม (สารวัตร — ลงนามด้วยมือ)</label>
+        <select id="cctvSigner"></select>
+        <div class="grid" id="cctvSignerCustom" style="margin-top:6px" hidden>
+          <div class="c2"><label>ยศ</label><input type="text" id="cctvSignerRank" placeholder="พันตำรวจตรี"></div>
+          <div class="c2"><label>ชื่อ ชื่อสกุล</label><input type="text" id="cctvSignerName"></div>
+          <div class="c2"><label>ตำแหน่ง</label><input type="text" id="cctvSignerPos"></div>
+        </div>
+      </div>
+      <div class="signer-fixed" data-type-only="bank phone">
         <div class="sf-label"><span data-only="summons">ผู้ออกหมาย (ลงนาม)</span><span data-only="letter">ผู้ลงนาม</span></div>
         <div class="sf-name" id="signerView"></div>
         <label class="sf-sig"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อ</label>
@@ -748,6 +796,7 @@
 const TEMPLATE = /*__TEMPLATE__*/null;               // หมายเรียกพยานเอกสาร
 const TEMPLATE_LETTER = /*__TEMPLATE_LETTER__*/null; // หนังสือขอความอนุเคราะห์ขอข้อมูล
 const TEMPLATE_PHONE = /*__TEMPLATE_PHONE__*/null;   // หนังสือขอข้อมูลค่ายมือถือ
+const TEMPLATE_CCTV = /*__TEMPLATE_CCTV__*/null;     // หนังสือขอดูกล้องวงจรปิด
 // รายชื่อผู้ประสานงานระดับสารวัตรขึ้นไป (ใส่ตอน build จาก _source/private — เวอร์ชันสาธารณะเป็นรายการว่าง)
 let CONTACTS = /*__CONTACTS__*/[];
 
@@ -846,6 +895,11 @@ const DEFAULT_TEXT = {
   closingL: 'และขอความขอบคุณท่านมา ณ โอกาสนี้',
   reasonP: 'ได้ทำการสืบสวนติดตามจับกุมบุคคลตามหมายจับ ความผิดฐาน',
   reasonP2: 'ซึ่งจากการสืบสวนพบว่ามีการใช้งานหมายเลขโทรศัพท์ ในเครือข่ายของท่าน ที่เกี่ยวข้อง',
+  // หนังสือขอดูกล้องวงจรปิด
+  subjectC: 'ขอประสานตรวจสอบข้อมูลภาพถ่ายกล้องวงจรปิดและบันทึกภาพ',
+  cctvTarget: 'กลุ่มสแกมเมอร์',
+  cctvWho: 'ผู้ต้องสงสัย',
+  cctvAction: 'ปรากฏตัวบริเวณ',
 };
 const TH_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -877,6 +931,7 @@ const todayISO = () => { const n = new Date(); return new Date(n - n.getTimezone
 const ICON_BANK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>';
 const ICON_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_PHONE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>';
+const ICON_CCTV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l13-3 2 6-13 3z"/><path d="M17.5 8.5l3.5-1v5l-3 1"/><path d="M8 12l1 4H4v4"/></svg>';
 const ICON_HOME = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>';
 // ---------- ภาพไอคอนใหญ่บนหน้าแรก (SVG + animation ด้วย CSS) ----------
 const ART_BANK = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true">
@@ -918,6 +973,26 @@ const ART_PHONE = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true"
     <g class="p-pin"><path d="M58 40c-6 0-10 4.4-10 9.8 0 7 10 16.2 10 16.2s10-9.2 10-16.2C68 44.4 64 40 58 40z" fill="#f0333d"/><circle cx="58" cy="50" r="3.6" fill="#fff"/></g>
     <ellipse class="p-shadow" cx="58" cy="68" rx="6" ry="1.6" fill="rgba(0,0,0,.35)"/>
   </g>
+</svg>`;
+const ART_CCTV = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="ccB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b3c1e0"/></linearGradient>
+    <radialGradient id="ccL" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#6d9bff"/><stop offset=".6" stop-color="#1b3a86"/><stop offset="1" stop-color="#0b1838"/></radialGradient>
+    <linearGradient id="ccBeam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,216,77,.55)"/><stop offset="1" stop-color="rgba(255,216,77,0)"/></linearGradient>
+  </defs>
+  <path d="M16 28v22h14" fill="none" stroke="#dfe6f5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g class="c-cam">
+    <path class="c-beam" d="M86 56 L118 104 L62 110 Z" fill="url(#ccBeam)"/>
+    <rect x="26" y="30" width="62" height="28" rx="7" fill="url(#ccB)"/>
+    <rect x="24" y="26" width="66" height="7" rx="3" fill="#e9eef8"/>
+    <circle cx="80" cy="44" r="10" fill="url(#ccL)" stroke="#dfe6f5" stroke-width="2.5"/>
+    <circle cx="77" cy="41" r="2.6" fill="rgba(255,255,255,.75)"/>
+    <circle class="c-rec" cx="36" cy="44" r="3.4" fill="#f0333d"/>
+    <path d="M44 41h18M44 47h12" stroke="#9fb0d3" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g class="c-frame"><path d="M70 92v-6h6M100 86h6v6M106 104v6h-6M76 110h-6v-6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="88" cy="96" r="5" fill="#fff"/><path d="M80 110c1.5-5 4.5-7.5 8-7.5s6.5 2.5 8 7.5" fill="#fff"/></g>
+  <path class="spark s1" d="M14 76l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>
+  <path class="spark s2" d="M104 14l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#ffd84d"/>
 </svg>`;
 const ART_MORE = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true">
   <defs>
@@ -974,6 +1049,9 @@ const DOC_TYPES = [
   { id: 'phone', label: 'ขอข้อมูลค่ายมือถือ', icon: ICON_PHONE, art: ART_PHONE, ready: true,
     desc: 'หนังสือขอข้อมูลผู้จดทะเบียน ประวัติการโทร IMEI ตำแหน่ง และการใช้อินเทอร์เน็ต ถึงผู้ให้บริการมือถือ',
     meta: 'ทรู/ดีแทค · เอไอเอส · NT' },
+  { id: 'cctv', label: 'ขอดูกล้องวงจรปิด', icon: ICON_CCTV, art: ART_CCTV, ready: true,
+    desc: 'หนังสือขอประสานตรวจสอบภาพถ่ายกล้องวงจรปิดและบันทึกภาพ ถึงผู้จัดการสถานที่ สารวัตรลงนาม',
+    meta: '1 จุด = 1 ฉบับ · ผู้มาประสานงาน' },
   { id: 'more', label: 'แบบฟอร์มอื่น', icon: ICON_PLUS, art: ART_MORE, ready: false,
     desc: 'เพิ่มแบบหนังสือใหม่ได้ เพียงส่งไฟล์ Word ตัวอย่างมา' },
 ];
@@ -1060,7 +1138,8 @@ document.addEventListener('click', e => {
   const sw = e.target.closest('#fmtSwitch [data-fmt]');
   if (sw) return setFormat(sw.dataset.fmt);
   if (e.target.closest('#docTypes [data-type="bank"]')) return showHome('bank');
-  if (e.target.closest('#docTypes [data-type="phone"]')) { if (currentType !== 'phone') setType('phone'); return; }
+  const nav = e.target.closest('#docTypes [data-type]');
+  if (nav && nav.dataset.type !== 'more') { if (currentType !== nav.dataset.type) setType(nav.dataset.type); return; }
   if (e.target.closest('[data-home]') || e.target.closest('header.top .logo')) showHome('types');
 });
 
@@ -1092,6 +1171,7 @@ function initForm() {
   renderReqChecks();
   renderAccounts();
   renderPhones();
+  initCctv();
 }
 // ---------------- รูปลายมือชื่อที่เลือกเอง (อ่านในเบราว์เซอร์ ไม่ส่งออก ไม่เก็บ) ----------------
 // แทนรูป word/media/image2.png ของทั้งสองแม่แบบ — ปิด/รีโหลดหน้าแล้วหาย
@@ -1153,6 +1233,7 @@ function renderContactPick() {
   const has = CONTACTS.length > 0;
   $('contactPick').hidden = !has;
   $('contactPickEmpty').hidden = has;
+  renderCctvSigner();
   const noTel = has && CONTACTS.every(c => !c.tel); // เว็บสาธารณะ: มีแค่ชื่อ-ตำแหน่ง
   $('btnLoadContacts').textContent = !has ? '📂 โหลดรายชื่อจาก Excel' : noTel ? '📂 เติมเบอร์โทรจาก Excel' : '📂 โหลดรายชื่อใหม่จาก Excel';
   $('btnLoadContacts').title = noTel ? 'รายชื่อบนเว็บไม่มีเบอร์โทร — เลือกไฟล์ Excel รายชื่อเพื่อเติมเบอร์ (อ่านในเครื่องนี้เท่านั้น) หรือพิมพ์เบอร์เอง' : '';
@@ -1527,7 +1608,7 @@ $('btnAddAcc').onclick = () => {
 $('toPresent').onchange = () => { $('toDate').disabled = $('toPresent').checked; lastKey = 'fromDate'; update(); };
 $('toDate').disabled = true;
 document.querySelector('main').addEventListener('input', e => {
-  if (e.target.closest('#accRows')) return;
+  if (e.target.closest('#accRows, #cctvRows, #phoneTo')) return; // มี handler ของตัวเอง
   lastKey = KEY_ALIAS[e.target.id] || e.target.id || (e.target.dataset.req !== undefined ? 'requestText' : null);
   update();
 });
@@ -1547,6 +1628,39 @@ const NETS = ['TRUE', 'DTAC', 'AIS', 'NT'];
 const carrierOf = net => CARRIERS.find(c => c.nets.includes(net)) || CARRIERS[0];
 let phones = [{ net: 'TRUE', no: '' }];
 let newPhoneFrom = -1;
+// "เรียน ..." ของแต่ละบริษัท — แก้ได้ในฟอร์ม (ค่าเริ่มต้นจาก CARRIERS, ไม่เก็บถาวร)
+const letterToEdit = {};
+const letterToOf = c => letterToEdit[c.id] ?? c.letterTo;
+let phoneToIds = '';
+function renderPhoneTo() {
+  const ids = CARRIERS.filter(c => phones.some(p => carrierOf(p.net) === c)).map(c => c.id);
+  if (ids.join() === phoneToIds) return; // ไม่สร้างใหม่ระหว่างพิมพ์ (กันเคอร์เซอร์หลุด)
+  phoneToIds = ids.join();
+  const box = $('phoneTo');
+  box.innerHTML = '';
+  for (const id of ids) {
+    const c = CARRIERS.find(x => x.id === id);
+    const d = document.createElement('div');
+    // dropdown ผู้รับที่ฟิกซ์ไว้ (เหมือน dropdown ผู้ประสานงาน) + "พิมพ์เอง" กรณีพิเศษ
+    const fixed = [c.letterTo, ...CARRIERS.filter(x => x !== c).map(x => x.letterTo)];
+    d.innerHTML = `<label>เรียน (หนังสือถึง${escH(c.name)}${c.nets.length > 1 ? ' — ' + c.nets.join('/') : ''})</label>
+      <select id="to-${id}">${fixed.map(t => `<option>${escH(t)}</option>`).join('')}<option value="">✏ พิมพ์เอง…</option></select>
+      <input type="text" style="margin-top:6px" placeholder="พิมพ์ตำแหน่งและชื่อบริษัทผู้รับ">`;
+    const sel = d.querySelector('select'), inp = d.querySelector('input');
+    const cur = letterToOf(c), isFixed = fixed.includes(cur);
+    sel.value = isFixed ? cur : '';
+    inp.value = isFixed ? '' : cur;
+    inp.hidden = isFixed;
+    sel.onchange = () => {
+      lastKey = 'to-' + id;
+      if (sel.value) { inp.hidden = true; if (sel.value === c.letterTo) delete letterToEdit[id]; else letterToEdit[id] = sel.value; }
+      else { inp.hidden = false; letterToEdit[id] = inp.value; inp.focus(); }
+      update();
+    };
+    inp.oninput = () => { letterToEdit[id] = inp.value; lastKey = 'to-' + id; update(); };
+    box.appendChild(d);
+  }
+}
 // รู้จักชื่อเครือข่ายที่พิมพ์/วางมา
 function netOf(text) {
   const t = String(text || '').toLowerCase().replace(/\s+/g, '');
@@ -1647,13 +1761,15 @@ function buildPhoneDocs() {
       if (!p.no.trim()) warns.push(`หมายเลขที่ ${k + 1}: ยังไม่ได้ใส่หมายเลข`);
       else { const m = phoneIssue(p.no, phones.indexOf(p)); if (m) warns.push(`${phoneDigits(p.no)}: ${m}`); }
     });
-    if (!g.c.verified) warns.push(`ชื่อบริษัท/ตำแหน่งผู้รับของ${g.c.name}ยังไม่ได้ยืนยันกับหนังสือจริง`);
+    const letterTo = letterToOf(g.c).trim().replace(/\s+/g, ' ');
+    if (!letterTo) warns.push(`ยังไม่ได้ใส่ "เรียน" ของหนังสือถึง${g.c.name}`);
+    else if (!g.c.verified && letterToEdit[g.c.id] === undefined) warns.push(`ชื่อบริษัท/ตำแหน่งผู้รับของ${g.c.name}ยังไม่ได้ยืนยันกับหนังสือจริง — ตรวจ/แก้ในช่อง "เรียน" ได้`);
     const contactName = $('contactName').value.trim(), contactPos = $('contactPos').value.trim();
     const v = {
       format: 'phone',
       docPrefix: S.docPrefix, docNo, unit: S.unit, unitAddr1: S.unitAddr1, unitAddr2: S.unitAddr2,
       issueDay: issue.day, issueMonth: issue.month, issueYear: issue.year,
-      subject: $('subject').value.trim(), letterTo: g.c.letterTo,
+      subject: $('subject').value.trim(), letterTo, toKey: 'to-' + g.c.id,
       reasonP: $('reasonP').value.trim(), charge: $('charge').value.trim(), reasonP2: $('reasonP2').value.trim(),
       count: String(g.list.length),
       phones: g.list.map(p => `${phoneDigits(p.no)} ${p.net}`),
@@ -1693,7 +1809,7 @@ function renderPhoneLetter(v, idx) {
   </div>
   <p style="margin-top:14mm;padding-left:88mm">${F(v.issueDay, 'issueDate')}${NB.repeat(3)}${F(v.issueMonth, 'issueDate')}${NB.repeat(2)}${F(v.issueYear, 'issueDate')}</p>
   <p style="margin-top:8mm">เรื่อง${NB.repeat(2)}${F(v.subject, 'subject')}</p>
-  <p style="margin-top:2mm">เรียน${NB.repeat(2)}${escH(v.letterTo)}</p>
+  <p style="margin-top:2mm">เรียน${NB.repeat(2)}${F(v.letterTo, v.toKey)}</p>
   <p class="ind just">ด้วยเจ้าหน้าที่ตำรวจ ${escH(v.unit)} ${F(v.reasonP, 'reasonP')} “${F(v.charge, 'charge')}” ${F(v.reasonP2, 'reasonP2')} จำนวน ${F(v.count, 'phoneRows')} หมายเลข ได้แก่</p>
   <div class="accs" style="margin:2mm 0;padding-left:25mm">
     ${phoneLines(v.phones).map((pair, r) => `<p style="text-indent:0;padding-left:0">${pair.map((p, k) => {
@@ -1716,21 +1832,165 @@ function renderPhoneLetter(v, idx) {
 </div>`;
 }
 
-// ---------------- สลับประเภทหนังสือ (ธนาคาร / ค่ายมือถือ) ----------------
+// ---------------- หนังสือขอดูกล้องวงจรปิด ----------------
+// 1 แถว = 1 ฉบับ (เรียน + บริเวณ) · ผู้ลงนามเป็นสารวัตร (เลือกจากรายชื่อเดียวกับผู้ประสานงาน) · ไม่มีรูปลายเซ็น
+let cctvRows = [{ to: '', place: '' }];
+let newCctvFrom = -1;
+function renderCctvRows() {
+  const tb = $('cctvRows');
+  tb.innerHTML = '';
+  cctvRows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><textarea rows="2" placeholder="เช่น ผู้จัดการธนาคาร… สาขา…"></textarea></td>
+      <td><textarea rows="2" placeholder="เช่น หน้าตู้ ATM ธนาคาร… สาขา…"></textarea></td>
+      <td><button class="ghost danger" title="ลบ">✕</button></td>`;
+    const [to, place] = tr.querySelectorAll('textarea');
+    to.value = r.to; place.value = r.place;
+    to.oninput = () => { r.to = to.value; lastKey = `cctv:${i}:to`; update(); };
+    place.oninput = () => { r.place = place.value; lastKey = `cctv:${i}:place`; update(); };
+    tr.querySelector('button').onclick = () => { if (cctvRows.length > 1) { cctvRows.splice(i, 1); renderCctvRows(); } };
+    if (newCctvFrom >= 0 && i >= newCctvFrom) { tr.className = 'new'; tr.style.setProperty('--i', i - newCctvFrom); }
+    tb.appendChild(tr);
+  });
+  newCctvFrom = -1;
+  update();
+}
+// "ว่าที่ พันตำรวจโท อดิศร อินทิยศ" → ยศ "ว่าที่ พันตำรวจโท" + ชื่อ "อดิศร อินทิยศ"
+function splitRank(full) {
+  const m = String(full || '').trim().match(/^((?:ว่าที่\s*)?\S*ตำรวจ\S*)\s+(.+)$/);
+  return m ? { rank: m[1], name: m[2] } : { rank: '', name: String(full || '').trim() };
+}
+let cctvSignerKey = null; // ชื่อผู้ลงนามที่เลือก ('' = พิมพ์เอง) — จำเป็นชื่อเพื่อให้โหลดรายชื่อใหม่แล้วยังเลือกคนเดิม
+function renderCctvSigner() {
+  const sel = $('cctvSigner');
+  if (cctvSignerKey === null) { // ค่าเริ่มต้น: ผู้ประสานงานตั้งต้นของหน่วย (ถ้าอยู่ในรายชื่อ) ไม่งั้นคนแรก
+    const def = CONTACTS.find(c => normName(c.name) === normName(S.contactName)) || CONTACTS[0];
+    cctvSignerKey = def ? normName(def.name) : '';
+  }
+  const teams = [...new Set(CONTACTS.map(c => c.team))];
+  sel.innerHTML = teams.map(t => `<optgroup label="${escH(t)}">` + CONTACTS.map((c, i) => c.team !== t ? '' :
+    `<option value="${i}">${escH(c.label)} · ${escH(c.posShort)}</option>`).join('') + '</optgroup>').join('') +
+    '<option value="">✏ พิมพ์เอง…</option>';
+  const i = CONTACTS.findIndex(c => normName(c.name) === cctvSignerKey);
+  sel.value = i >= 0 ? String(i) : '';
+  $('cctvSignerCustom').hidden = i >= 0;
+}
+function cctvSigner() {
+  const c = CONTACTS.find(x => normName(x.name) === cctvSignerKey);
+  if (c) { const r = splitRank(c.name); return { rank: r.rank, name: r.name, pos: c.pos }; }
+  return { rank: $('cctvSignerRank').value.trim(), name: $('cctvSignerName').value.trim(), pos: $('cctvSignerPos').value.trim() };
+}
+function initCctv() {
+  $('btnAddCctv').onclick = () => {
+    cctvRows.push({ to: '', place: '' });
+    newCctvFrom = cctvRows.length - 1;
+    renderCctvRows();
+    $('cctvRows').lastElementChild.querySelector('textarea').focus();
+  };
+  $('cctvSigner').onchange = () => {
+    const c = CONTACTS[+$('cctvSigner').value];
+    if ($('cctvSigner').value !== '' && c) cctvSignerKey = normName(c.name);
+    else {
+      // พิมพ์เอง: เติมค่าคนที่เลือกอยู่ไว้ให้แก้ต่อ
+      const cur = cctvSigner();
+      cctvSignerKey = '';
+      if (!$('cctvSignerName').value) { $('cctvSignerRank').value = cur.rank; $('cctvSignerName').value = cur.name; $('cctvSignerPos').value = cur.pos; }
+      setTimeout(() => $('cctvSignerName').focus(), 0);
+    }
+    $('cctvSignerCustom').hidden = cctvSignerKey !== '';
+    lastKey = 'cctvSigner';
+    update();
+  };
+  renderCctvSigner();
+  renderCctvRows();
+}
+function buildCctvDocs() {
+  const issue = thDate($('issueDate').value) || { day: '', month: '', year: '' };
+  const base = parseInt($('docNo').value, 10);
+  const sg = cctvSigner();
+  const when = thDateStr($('cctvDate').value);
+  const time = $('cctvTime').value.trim().replace(/\s*น\.?$/, '');
+  const contactName = $('contactName').value.trim(), contactPos = $('contactPos').value.trim();
+  return cctvRows.map((r, i) => {
+    const key = 'cctv:' + i;
+    const auto = isNaN(base) ? '' : String(base + i);
+    const docNo = docNoOverride[key] ?? auto;
+    const letterTo = r.to.trim().replace(/\s+/g, ' '), place = r.place.trim().replace(/\s+/g, ' ');
+    const warns = [];
+    if (!letterTo) warns.push('ยังไม่ได้ใส่ "เรียน" (ผู้รับหนังสือ)');
+    if (!place) warns.push('ยังไม่ได้ใส่บริเวณ / จุดที่ขอดูกล้อง');
+    if (!when) warns.push('ยังไม่ได้เลือกวันที่เกิดเหตุ');
+    if (!$('cctvTarget').value.trim()) warns.push('ยังไม่ได้ใส่ว่าสืบสวนติดตามใคร');
+    if (!contactName) warns.push('ยังไม่ได้ใส่ผู้มาประสานงาน');
+    if (!$('contactTel').value.trim()) warns.push('ยังไม่ได้ใส่เบอร์โทรผู้มาประสานงาน');
+    if (!sg.name) warns.push('ยังไม่ได้เลือกผู้ลงนาม');
+    const v = {
+      format: 'cctv',
+      docPrefix: S.docPrefix, docNo, unit: S.unit, unitAddr1: S.unitAddr1, unitAddr2: S.unitAddr2,
+      issueDay: issue.day, issueMonth: issue.month, issueYear: issue.year,
+      subject: $('subjectC').value.trim(), letterTo, toKey: `cctv:${i}:to`, placeKey: `cctv:${i}:place`,
+      target: $('cctvTarget').value.trim(), eventDate: when, eventTime: time,
+      eventWhen: (when || '……') + (time ? ` เวลา ${time} น.` : ''),
+      who: $('cctvWho').value.trim(), action: $('cctvAction').value.trim(), place,
+      contactName, contactPos, contactTel: $('contactTel').value.trim(),
+      signerRank: sg.rank, signerName: sg.name, signerPos: sg.pos,
+    };
+    v.requestC = `เพื่อเป็นประโยชน์ต่อการสืบสวน ${S.unit} จึงมีความประสงค์มายังท่าน เพื่อขอข้อมูลภาพถ่ายกล้องวงจรปิดและบันทึกภาพ จุดดังกล่าว โดยจะนำภาพถ่ายประกอบการสืบสวน ติดตามจับกุมผู้ต้องหาต่อไป ทั้งนี้ ได้มอบหมายให้ ${contactName} ${contactPos} เป็นผู้มาประสานงาน หวังว่าจะได้รับความอนุเคราะห์จากท่านด้วยดี อนึ่ง จักปฏิบัติตามระเบียบกฎหมาย ไม่เผยแพร่ภาพและวีดีโอโดยเด็ดขาด`.replace(/\s+/g, ' ');
+    const label = (place || letterTo || 'ฉบับที่ ' + (i + 1)).slice(0, 40);
+    const fileName = (['นส.ขอดูกล้อง', label, docNo ? `${docNo}_${issue.year}` : issue.year, S.unitShort].filter(Boolean).join(' ') + '.docx')
+      .replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
+    return { bank: { name: label, short: key }, v, warns, fileName, auto, countText: 'กล้องวงจรปิด' };
+  });
+}
+function makeCctvDocx(v) {
+  const xml = fill(atobUtf8(TEMPLATE_CCTV.parts['word/document.xml']), v);
+  const entries = Object.entries(TEMPLATE_CCTV.parts).map(([name, b64]) =>
+    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(b64)]);
+  return zipStore(entries, DOCX_MIME);
+}
+function renderCctvLetter(v, idx) {
+  const NB = '&nbsp;';
+  return `<div class="pg letter">
+  <img class="garuda" src="${img('image1.png', 'image/png', TEMPLATE_CCTV)}" alt="">
+  <div class="hdr">
+    <p>ที่ ตช.${escH(v.docPrefix)}<b>${F(v.docNo, 'doc:' + idx, false)}</b></p>
+    <div class="addr">${escH(v.unit)}<br>${escH(v.unitAddr1)}<br>${escH(v.unitAddr2)}</div>
+  </div>
+  <p style="margin-top:14mm;padding-left:79mm">${F(v.issueDay, 'issueDate', false)}${NB.repeat(3)}${F(v.issueMonth, 'issueDate')}${NB.repeat(3)}${F(v.issueYear, 'issueDate')}</p>
+  <p style="margin-top:6mm">เรื่อง${NB.repeat(4)}${F(v.subject, 'subjectC')}</p>
+  <p>เรียน${NB.repeat(4)}${F(v.letterTo, v.toKey)}</p>
+  <p class="ind just" style="margin-top:2mm">ด้วย ${escH(v.unit)} ได้ทำการสืบสวนติดตาม ${F(v.target, 'cctvTarget')} จากการสืบสวนทราบว่า เมื่อวันที่ ${F(v.eventDate, 'cctvDate')}${v.eventTime ? ` เวลา ${F(v.eventTime, 'cctvTime')} น.` : ''} ${F(v.who, 'cctvWho')} ${F(v.action, 'cctvAction')} ${F(v.place, v.placeKey)} นั้น</p>
+  <p class="ind just" style="margin-top:2mm">เพื่อเป็นประโยชน์ต่อการสืบสวน ${escH(v.unit)} จึงมีความประสงค์มายังท่าน เพื่อขอข้อมูลภาพถ่ายกล้องวงจรปิดและบันทึกภาพ จุดดังกล่าว โดยจะนำภาพถ่ายประกอบการสืบสวน ติดตามจับกุมผู้ต้องหาต่อไป ทั้งนี้ ได้มอบหมายให้ ${F(v.contactName, 'contactName')} ${F(v.contactPos, 'contactPos')} เป็นผู้มาประสานงาน หวังว่าจะได้รับความอนุเคราะห์จากท่านด้วยดี อนึ่ง จักปฏิบัติตามระเบียบกฎหมาย ไม่เผยแพร่ภาพและวีดีโอโดยเด็ดขาด</p>
+  <p class="ind" style="margin-top:2mm">จึงเรียนมาเพื่อโปรดพิจารณา</p>
+  <div style="position:relative;height:42mm;margin-top:4mm">
+    <div style="position:absolute;left:0;right:0;top:0;text-align:center;padding-left:20mm">ขอแสดงความนับถือ</div>
+    <div style="position:absolute;left:51mm;top:16mm">${F(v.signerRank, 'cctvSigner')}</div>
+    <div style="position:absolute;left:0;right:0;top:23mm;text-align:center;padding-left:20mm">(${F(v.signerName, 'cctvSigner')})</div>
+    <div style="position:absolute;left:0;right:0;top:30mm;text-align:center;padding-left:20mm">${F(v.signerPos, 'cctvSigner')}</div>
+  </div>
+  <div style="position:absolute;left:25mm;bottom:12mm">
+    <p>${F(v.contactName, 'contactName')}</p>
+    <p>${F(v.contactTel, 'contactTel')}</p>
+  </div>
+</div>`;
+}
+
+// ---------------- สลับประเภทหนังสือ (ธนาคาร / ค่ายมือถือ / กล้องวงจรปิด) ----------------
 function setType(t) {
   currentType = t;
   document.body.dataset.type = t;
-  document.body.dataset.fmt = t === 'phone' ? 'letter' : fmt; // ค่ายมือถือใช้ช่องแบบหนังสือขอข้อมูล
+  document.body.dataset.fmt = t === 'bank' ? fmt : 'letter'; // ค่ายมือถือ/กล้องวงจรปิดใช้ช่องแบบหนังสือขอข้อมูล
   renderTypes();
   renderReqChecks();
   prevDocCount = 0;
   update();
 }
-const reqKey = () => currentType === 'phone' ? 'phone' : fmt;
+const reqKey = () => currentType === 'bank' ? fmt : 'phone'; // กล้องวงจรปิดไม่มี "ข้อมูลที่ขอ" (ส่วนนั้นซ่อนอยู่)
 
 // ---------------- รวบรวมข้อมูลเป็นรายหนังสือ ----------------
 function buildDocs() {
   if (currentType === 'phone') return buildPhoneDocs();
+  if (currentType === 'cctv') return buildCctvDocs();
   const groups = [];
   for (const a of accounts) {
     let g = groups.find(x => x.bank === a.bank);
@@ -1809,7 +2069,7 @@ function buildDocs() {
 const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const IMG = {};
 function img(name, mime, tpl = TEMPLATE) {
-  const key = (tpl === TEMPLATE ? 's:' : 'l:') + name;
+  const key = (tpl === TEMPLATE ? 's:' : tpl === TEMPLATE_PHONE ? 'p:' : tpl === TEMPLATE_CCTV ? 'c:' : 'l:') + name;
   if (userSig && name === 'image2.png') return `data:image/png;base64,${userSig}`;
   return IMG[key] ??= `data:${mime};base64,${tpl.parts['word/media/' + name]}`;
 }
@@ -1911,6 +2171,7 @@ function focusField(k) {
   if (k.startsWith('acc:')) el = $('accRows').querySelectorAll('tr')[+k.slice(4)]?.querySelector('input');
   else if (k.startsWith('phone:')) el = $('phoneRows').querySelectorAll('tr')[+k.slice(6)]?.querySelector('input');
   else if (k === 'phoneRows') el = $('phoneRows').querySelector('input');
+  else if (k.startsWith('cctv:')) { const [, i, f] = k.split(':'); el = $('cctvRows').querySelectorAll('tr')[+i]?.querySelectorAll('textarea')[f === 'to' ? 0 : 1]; }
   else if (k.startsWith('doc:')) el = document.querySelectorAll('.doc-head input')[+k.slice(4)];
   else if (k === 'bank' || k.startsWith('signer')) { $('btnSettings').click(); return; } // ธนาคาร / ผู้ลงนาม แก้ที่ ⚙ ตั้งค่า
   else el = $(k);
@@ -1928,7 +2189,7 @@ function update() {
   $('outTitle').innerHTML = `ตัวอย่างหนังสือ <span class="count">${docs.length}</span> <span class="hint">ฉบับ</span>`;
   if (docs.length !== prevDocCount) $('outTitle').querySelector('.count').classList.add('bump');
   $('btnAll').textContent = docs.length > 1 ? `⬇ ดาวน์โหลดทั้งหมด (.zip ${docs.length} ฉบับ)` : '⬇ ดาวน์โหลด (.docx)';
-  if (currentType === 'phone') refreshPhoneWarnings(); else refreshAccWarnings();
+  if (currentType === 'phone') { renderPhoneTo(); refreshPhoneWarnings(); } else if (currentType === 'bank') refreshAccWarnings();
   const out = $('outputs');
   const keepScroll = out.scrollTop;
   out.innerHTML = '';
@@ -1941,7 +2202,7 @@ function update() {
         <span class="hint">เลขที่</span><input type="text" value="${escH(d.v.docNo)}">
         <button class="primary cta">⬇ สร้างไฟล์ Word</button>
       </div>
-      <div class="page-wrap"><div class="page-stack">${d.v.format === 'phone' ? renderPhoneLetter(d.v, i) : d.v.format === 'letter' ? renderLetter(d.v, i) : renderPage(d.v, i)}</div></div>
+      <div class="page-wrap"><div class="page-stack">${d.v.format === 'cctv' ? renderCctvLetter(d.v, i) : d.v.format === 'phone' ? renderPhoneLetter(d.v, i) : d.v.format === 'letter' ? renderLetter(d.v, i) : renderPage(d.v, i)}</div></div>
       ${d.warns.length ? `<div class="warns">⚠ ${d.warns.map(escH).join('<br>⚠ ')}</div>` : ''}`;
     const inp = el.querySelector('.doc-head input');
     inp.onchange = () => { if (inp.value.trim() === d.auto) delete docNoOverride[d.bank.short]; else docNoOverride[d.bank.short] = inp.value.trim(); update(); };
@@ -1982,6 +2243,7 @@ function accountParaFor(para, a) {
 }
 function makeDocx(v) {
   if (v.format === 'phone') return makePhoneDocx(v);
+  if (v.format === 'cctv') return makeCctvDocx(v);
   if (v.format === 'letter') return makeLetterDocx(v);
   let xml = atobUtf8(TEMPLATE.parts['word/document.xml']);
   xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(accountParaFor(TEMPLATE.accountPara, a), a)).join(''))
@@ -2047,7 +2309,7 @@ function saveBlob(blob, name) {
 function zipName(docs) {
   const nums = docs.map(d => d.v.docNo).filter(Boolean);
   const range = nums.length ? (nums.length > 1 ? `${nums[0]}-${nums.at(-1)}` : nums[0]) : '';
-  const kind = docs[0].v.format === 'phone' ? 'หนังสือขอข้อมูล ค่ายมือถือ' : docs[0].v.format === 'letter' ? 'หนังสือขอข้อมูล ธนาคาร' : 'หมายเรียก ธนาคาร';
+  const kind = docs[0].v.format === 'cctv' ? 'หนังสือขอดูกล้องวงจรปิด' : docs[0].v.format === 'phone' ? 'หนังสือขอข้อมูล ค่ายมือถือ' : docs[0].v.format === 'letter' ? 'หนังสือขอข้อมูล ธนาคาร' : 'หมายเรียก ธนาคาร';
   return `${kind} ${docs.length} ฉบับ ${range}_${docs[0].v.issueYear} ${S.unitShort}.zip`.replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
 }
 async function download(docs) {
