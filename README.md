@@ -37,5 +37,6 @@ node _source/build.js
 - `_source/private/template-letter-original.docx` — แม่แบบ Word ต้นฉบับ (หนังสือขอข้อมูล)
 - `_source/private/prepare-template.js` — แปลงแม่แบบต้นฉบับทั้งสองแบบเป็น `template*.json` + `private.json` (เรียก `prepare-letter.js` ต่อให้เอง)
 - `_source/private/private.json` — รูปลายเซ็น + ค่าเริ่มต้นผู้ลงนาม/ผู้ประสานงาน
+- `_source/private/prepare-contacts.js` — อ่านไฟล์ Excel รายชื่อกำลังพล (วางไว้ที่โฟลเดอร์โปรเจกต์) คัดเฉพาะระดับสารวัตรขึ้นไป → dropdown "เลือกผู้ประสานงาน" (มีเฉพาะเวอร์ชันในเครื่อง)
 
 ถ้ามีโฟลเดอร์นี้ `build.js` จะสร้าง `ร่างหมายเรียกพยานเอกสาร.html` ที่มีข้อมูลครบไว้ใช้ในเครื่องด้วย (ไฟล์นี้ก็ไม่ขึ้น git)

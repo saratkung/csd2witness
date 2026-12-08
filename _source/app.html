@@ -616,6 +616,10 @@
         <div class="c1" data-only="summons"><label>เวลา (น.)</label><input type="text" id="dueTime" placeholder="16.30"></div>
         <div class="c6 hint" data-only="summons" style="margin-top:-4px">เว้นวันที่ว่างไว้ได้ ช่องในหนังสือจะเป็นเส้นว่างให้เขียนเอง</div>
         <div class="c6" data-only="letter"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmail" inputmode="email" placeholder="อีเมลของหน่วย"></div>
+        <div class="c6 contact-pick" id="contactPickWrap" hidden>
+          <label>เลือกผู้ประสานงาน (ระดับสารวัตรขึ้นไป)</label>
+          <select id="contactPick"></select>
+        </div>
         <div class="c3"><label><span data-only="summons">ผู้ประสานงาน (กล่องมุมซ้ายล่าง)</span><span data-only="letter">ผู้ประสานงาน</span></label><input type="text" id="contactName"></div>
         <div class="c2"><label>ตำแหน่ง</label><input type="text" id="contactPos"></div>
         <div class="c1"><label>โทร.</label><input type="text" id="contactTel"></div>
@@ -708,6 +712,8 @@
 <script>
 const TEMPLATE = /*__TEMPLATE__*/null;               // หมายเรียกพยานเอกสาร
 const TEMPLATE_LETTER = /*__TEMPLATE_LETTER__*/null; // หนังสือขอความอนุเคราะห์ขอข้อมูล
+// รายชื่อผู้ประสานงานระดับสารวัตรขึ้นไป (ใส่ตอน build จาก _source/private — เวอร์ชันสาธารณะเป็นรายการว่าง)
+const CONTACTS = /*__CONTACTS__*/[];
 
 // ---------------- ค่าเริ่มต้น ----------------
 const DEFAULT_SETTINGS = {
@@ -720,7 +726,7 @@ const DEFAULT_SETTINGS = {
   contactName: '',
   contactPos: '',
   contactTel: '',
-  signerRank: '',
+  signerRank: 'พันตำรวจเอก',
   signerName: '',
   signerPos: 'ผู้กำกับการ 2 กองบังคับการปราบปราม',
   useSignature: false,
@@ -1022,8 +1028,33 @@ function initForm() {
     lastKey = 'requestText'; composeRequest();
   });
   $('requestText').addEventListener('input', () => { reqState[fmt].text = $('requestText').value; });
+  initContactPick();
   renderReqChecks();
   renderAccounts();
+}
+// ---------------- เลือกผู้ประสานงานจากรายชื่อ (ระดับสารวัตรขึ้นไป) ----------------
+const normName = s => String(s || '').replace(/\s+/g, '');
+function syncContactPick() {
+  const i = CONTACTS.findIndex(c => normName(c.name) === normName($('contactName').value));
+  $('contactPick').value = i >= 0 ? String(i) : '';
+}
+function initContactPick() {
+  if (!CONTACTS.length) return; // เวอร์ชันสาธารณะไม่มีรายชื่อ → กรอกเองตามเดิม
+  $('contactPickWrap').hidden = false;
+  const teams = [...new Set(CONTACTS.map(c => c.team))];
+  $('contactPick').innerHTML = '<option value="">— เลือกจากรายชื่อ หรือกรอกเองด้านล่าง —</option>' + teams.map(t =>
+    `<optgroup label="${escH(t)}">` + CONTACTS.map((c, i) => c.team !== t ? '' :
+      `<option value="${i}">${escH(c.label)}${c.nick ? ` (${escH(c.nick)})` : ''} · ${escH(c.posShort)} · ${escH(c.tel)}${c.lead ? ' · หัวหน้าชุด' : ''}</option>`).join('') + '</optgroup>').join('');
+  $('contactPick').onchange = () => {
+    const c = CONTACTS[+$('contactPick').value];
+    if (!c) return;
+    $('contactName').value = c.name; $('contactPos').value = c.pos; $('contactTel').value = c.tel;
+    lastKey = 'contactName';
+    update();
+  };
+  // แก้ชื่อเองในช่องด้านล่าง → dropdown แสดงตามชื่อที่ตรง (ถ้าไม่ตรงใคร = กรอกเอง)
+  $('contactName').addEventListener('input', syncContactPick);
+  syncContactPick();
 }
 // วาดช่องติ๊กข้อมูลที่ขอของรูปแบบปัจจุบัน
 function renderReqChecks() {

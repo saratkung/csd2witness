@@ -21,10 +21,11 @@ const tplLetter = readJSON('template-letter.json');
 const app = fs.readFileSync(path.join(SRC, 'app.html'), 'utf8');
 const logo = 'data:image/webp;base64,' + fs.readFileSync(path.join(SRC, 'logo.webp')).toString('base64');
 
-function bundle(summons, letter, defaults) {
+function bundle(summons, letter, defaults, contacts = []) {
   return app
     .replace('/*__TEMPLATE__*/null', () => JSON.stringify(summons))
     .replace('/*__TEMPLATE_LETTER__*/null', () => JSON.stringify(letter))
+    .replace('/*__CONTACTS__*/[]', () => JSON.stringify(contacts)) // รายชื่อผู้ประสานงาน: เฉพาะเวอร์ชันในเครื่อง
     .replaceAll('/*__PRIVATE_DEFAULTS__*/{}', () => JSON.stringify(defaults))
     .replaceAll('/*__LOGO__*/', () => logo);
 }
@@ -42,5 +43,5 @@ if (fs.existsSync(privFile)) {
   write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'), bundle(
     { ...tpl, parts: { ...tpl.parts, ...priv.parts } },
     { ...tplLetter, parts: { ...tplLetter.parts, ...(priv.letterParts || {}) } },
-    priv.defaults || {}));
+    priv.defaults || {}, priv.contacts || []));
 }
