@@ -616,9 +616,14 @@
         <div class="c1" data-only="summons"><label>เวลา (น.)</label><input type="text" id="dueTime" placeholder="16.30"></div>
         <div class="c6 hint" data-only="summons" style="margin-top:-4px">เว้นวันที่ว่างไว้ได้ ช่องในหนังสือจะเป็นเส้นว่างให้เขียนเอง</div>
         <div class="c6" data-only="letter"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmail" inputmode="email" placeholder="อีเมลของหน่วย"></div>
-        <div class="c6 contact-pick" id="contactPickWrap" hidden>
+        <div class="c6 contact-pick" id="contactPickWrap">
           <label>เลือกผู้ประสานงาน (ระดับสารวัตรขึ้นไป)</label>
-          <select id="contactPick"></select>
+          <div class="row" style="flex-wrap:nowrap">
+            <select id="contactPick" hidden style="flex:1;min-width:0"></select>
+            <span class="hint" id="contactPickEmpty" style="flex:1">ยังไม่มีรายชื่อ — กดปุ่มเพื่อเลือกไฟล์ Excel รายชื่อกำลังพล (อ่านในเครื่องนี้เท่านั้น ไม่ถูกส่งออก) หรือพิมพ์ชื่อเองด้านล่าง</span>
+            <button type="button" class="paste-btn" id="btnLoadContacts" style="white-space:nowrap">📂 โหลดรายชื่อจาก Excel</button>
+            <input type="file" id="contactFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          </div>
         </div>
         <div class="c3"><label><span data-only="summons">ผู้ประสานงาน (กล่องมุมซ้ายล่าง)</span><span data-only="letter">ผู้ประสานงาน</span></label><input type="text" id="contactName"></div>
         <div class="c2"><label>ตำแหน่ง</label><input type="text" id="contactPos"></div>
@@ -713,7 +718,7 @@
 const TEMPLATE = /*__TEMPLATE__*/null;               // หมายเรียกพยานเอกสาร
 const TEMPLATE_LETTER = /*__TEMPLATE_LETTER__*/null; // หนังสือขอความอนุเคราะห์ขอข้อมูล
 // รายชื่อผู้ประสานงานระดับสารวัตรขึ้นไป (ใส่ตอน build จาก _source/private — เวอร์ชันสาธารณะเป็นรายการว่าง)
-const CONTACTS = /*__CONTACTS__*/[];
+let CONTACTS = /*__CONTACTS__*/[];
 
 // ---------------- ค่าเริ่มต้น ----------------
 const DEFAULT_SETTINGS = {
@@ -1033,18 +1038,26 @@ function initForm() {
   renderAccounts();
 }
 // ---------------- เลือกผู้ประสานงานจากรายชื่อ (ระดับสารวัตรขึ้นไป) ----------------
+// รายชื่อมาจาก 2 ทาง: (1) ฝังไว้ตอน build เฉพาะเวอร์ชันในเครื่อง (2) กด "โหลดรายชื่อจาก Excel"
+// ไฟล์ Excel อ่านในเบราว์เซอร์เท่านั้น — ไม่ส่งออก ไม่เก็บ ปิดหน้าแล้วรายชื่อหายไป
 const normName = s => String(s || '').replace(/\s+/g, '');
 function syncContactPick() {
   const i = CONTACTS.findIndex(c => normName(c.name) === normName($('contactName').value));
   $('contactPick').value = i >= 0 ? String(i) : '';
 }
-function initContactPick() {
-  if (!CONTACTS.length) return; // เวอร์ชันสาธารณะไม่มีรายชื่อ → กรอกเองตามเดิม
-  $('contactPickWrap').hidden = false;
+function renderContactPick() {
+  const has = CONTACTS.length > 0;
+  $('contactPick').hidden = !has;
+  $('contactPickEmpty').hidden = has;
+  $('btnLoadContacts').textContent = has ? '📂 โหลดรายชื่อใหม่จาก Excel' : '📂 โหลดรายชื่อจาก Excel';
+  if (!has) return;
   const teams = [...new Set(CONTACTS.map(c => c.team))];
   $('contactPick').innerHTML = '<option value="">— เลือกจากรายชื่อ หรือกรอกเองด้านล่าง —</option>' + teams.map(t =>
     `<optgroup label="${escH(t)}">` + CONTACTS.map((c, i) => c.team !== t ? '' :
       `<option value="${i}">${escH(c.label)}${c.nick ? ` (${escH(c.nick)})` : ''} · ${escH(c.posShort)} · ${escH(c.tel)}${c.lead ? ' · หัวหน้าชุด' : ''}</option>`).join('') + '</optgroup>').join('');
+  syncContactPick();
+}
+function initContactPick() {
   $('contactPick').onchange = () => {
     const c = CONTACTS[+$('contactPick').value];
     if (!c) return;
@@ -1054,7 +1067,112 @@ function initContactPick() {
   };
   // แก้ชื่อเองในช่องด้านล่าง → dropdown แสดงตามชื่อที่ตรง (ถ้าไม่ตรงใคร = กรอกเอง)
   $('contactName').addEventListener('input', syncContactPick);
-  syncContactPick();
+  $('btnLoadContacts').onclick = () => $('contactFile').click();
+  $('contactFile').onchange = async () => {
+    const f = $('contactFile').files[0];
+    $('contactFile').value = '';
+    if (!f) return;
+    try {
+      const list = contactsFromSheets(await readXlsxFile(f));
+      if (!list.length) { toast('ไม่พบรายชื่อระดับสารวัตรขึ้นไปในไฟล์นี้'); return; }
+      CONTACTS = list;
+      renderContactPick();
+      toast(`โหลดรายชื่อ ${list.length} คน (สารวัตรขึ้นไป)`);
+      $('contactPick').focus();
+    } catch (err) {
+      console.error(err);
+      toast('อ่านไฟล์ไม่ได้ — ต้องเป็นไฟล์ Excel (.xlsx)');
+    }
+  };
+  renderContactPick();
+}
+
+// ---------- อ่าน .xlsx ในเบราว์เซอร์ (ไม่ใช้ไลบรารีภายนอก) ----------
+async function inflateRaw(bytes) {
+  const ds = new DecompressionStream('deflate-raw');
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer());
+}
+async function readZipEntries(buf, wanted) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
+  let eocd = buf.byteLength - 22;
+  while (eocd > 0 && dv.getUint32(eocd, true) !== 0x06054b50) eocd--;
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const out = {};
+  for (let i = 0; i < count; i++) {
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+    const nlen = dv.getUint16(off + 28, true), xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = td.decode(u8.subarray(off + 46, off + 46 + nlen));
+    if (wanted(name)) {
+      const ds = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      const raw = u8.slice(ds, ds + csize);
+      out[name] = td.decode(method === 0 ? raw : await inflateRaw(raw));
+    }
+    off += 46 + nlen + xlen + clen;
+  }
+  return out;
+}
+async function readXlsxFile(file) {
+  const f = await readZipEntries(await file.arrayBuffer(), n => /^xl\/(workbook\.xml|sharedStrings\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(n));
+  const dec = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  const texts = x => [...x.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(m => m[1]).join('');
+  const ss = f['xl/sharedStrings.xml'] ? [...f['xl/sharedStrings.xml'].matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => dec(texts(m[1]))) : [];
+  const rels = f['xl/_rels/workbook.xml.rels'] || '';
+  const sheets = {};
+  for (const [, name, rid] of (f['xl/workbook.xml'] || '').matchAll(/<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"/g)) {
+    const target = (rels.match(new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`)) || [])[1];
+    const xml = target && f[target.replace(/^\/?(xl\/)?/, 'xl/')];
+    if (!xml) continue;
+    const rows = [];
+    for (const r of xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)) {
+      const row = {};
+      for (const c of r[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const t = (c[2].match(/t="([^"]+)"/) || [])[1], inner = c[3] || '';
+        let v = (inner.match(/<v>([^<]*)<\/v>/) || [])[1];
+        if (t === 's') v = ss[+v]; else if (t === 'inlineStr') v = dec(texts(inner)); else if (v != null) v = dec(v);
+        if (v != null && String(v).trim() !== '') row[c[1]] = String(v).trim();
+      }
+      if (Object.keys(row).length) rows.push(row);
+    }
+    sheets[dec(name)] = rows;
+  }
+  return sheets;
+}
+// แถว Excel → รายชื่อผู้ประสานงาน (เฉพาะตำแหน่ง สว. ขึ้นไป ไม่รวม รอง สว.)
+// หาคอลัมน์จากแถวหัวตาราง (ยศ / ชื่อ / ชื่อสกุล / ตำแหน่ง / ชื่อเล่น / โทรศัพท์ / หมายเหตุ)
+const RANK_FULL = { 'พ.ต.อ.': 'พันตำรวจเอก', 'พ.ต.ท.': 'พันตำรวจโท', 'พ.ต.ต.': 'พันตำรวจตรี', 'ร.ต.อ.': 'ร้อยตำรวจเอก', 'ร.ต.ท.': 'ร้อยตำรวจโท', 'ร.ต.ต.': 'ร้อยตำรวจตรี' };
+const fullRank = r => r.replace(/(พ|ร)\.ต\.(อ|ท|ต)\./, m => RANK_FULL[m] || m).replace(/\s+/g, ' ').trim();
+const fullPos = p => p.trim()
+  .replace(/^สว\.\s*\(([^)]+)\)\s*/, 'สารวัตร ($1) ')
+  .replace(/^สว\./, 'สารวัตร')
+  .replace(/กก\.\s*(\d+)/, 'กองกำกับการ $1')
+  .replace(/\s*บก\.ป\.?/, ' กองบังคับการปราบปราม')
+  .replace(/\(([^)]+)\)$/, ' ($1)')
+  .replace(/\s+/g, ' ').trim();
+const isInspectorUp = p => /^(สว\.|รอง ผกก|ผกก|รอง ผบก|ผบก)/.test(p.trim());
+function contactsFromSheets(sheets) {
+  const list = [];
+  for (const [sheet, rows] of Object.entries(sheets)) {
+    const team = sheet.trim().replace(/^([ก-๙]+)\.?\s*(\d+)$/, '$1.$2').replace(/^([ก-๙]+)$/, '$1.');
+    const hdr = rows.find(r => Object.values(r).some(v => v === 'ยศ'));
+    const col = (re, fb) => (hdr && Object.keys(hdr).find(k => re.test(hdr[k]))) || fb;
+    const C = { rank: col(/^ยศ$/, 'B'), first: col(/^ชื่อ$/, 'C'), last: col(/(ชื่อสกุล|นามสกุล)/, 'D'), pos: col(/ตำแหน่ง/, 'E'),
+                nick: col(/ชื่อเล่น/, 'F'), tel: col(/(โทร|เบอร์)/, 'G'), note: col(/หมายเหตุ/, 'H') };
+    for (const r of rows) {
+      const pos = r[C.pos] || '', first = r[C.first] || '';
+      if (r === hdr || !first || !isInspectorUp(pos)) continue;
+      const rank = r[C.rank] || '', last = r[C.last] || '';
+      list.push({
+        team,
+        name: `${fullRank(rank)} ${first} ${last}`.replace(/\s+/g, ' ').trim(),
+        label: `${rank}${first} ${last}`.replace(/\s+/g, ' ').trim(),
+        nick: r[C.nick] || '', pos: fullPos(pos), posShort: pos, tel: r[C.tel] || '',
+        lead: /หัวหน้าชุด/.test(r[C.note] || ''),
+      });
+    }
+  }
+  return list;
 }
 // วาดช่องติ๊กข้อมูลที่ขอของรูปแบบปัจจุบัน
 function renderReqChecks() {
