@@ -256,7 +256,6 @@
   /* หน้า Letter (หนังสือขอข้อมูล) ในพรีวิว */
   .page-stack { transform-origin: 0 0; display: flex; flex-direction: column; gap: 14px; width: max-content; }
   .pg.letter { width: 215.9mm; height: 279.4mm; padding: 5mm 15.9mm 0 25mm; line-height: 7mm; }
-  .pg.letter.p2 { height: 62mm; }
   .pg.letter .garuda { left: calc(50% + 4.6mm - 14.8mm); top: 5mm; width: 29.6mm; height: 32.4mm; }
   .pg.letter .ind { text-indent: 25mm; }
   .pg.letter .hdr { position: relative; margin-top: 28mm; }
@@ -1425,9 +1424,7 @@ function renderLetter(v, idx) {
     <div class="nm" style="top:21mm">( ${F(v.signerName, 'signerName')} )</div>
     <div class="nm" style="top:28mm">${F(v.signerPos, 'signerPos')}</div>
   </div>
-</div>
-<div class="pg letter p2">
-  <p style="margin-top:14mm">${F(v.contactName, 'contactName')} ตำแหน่ง ${F(v.contactPos, 'contactPos')}</p>
+  <p style="margin-top:6mm">${F(v.contactName, 'contactName')} ตำแหน่ง ${F(v.contactPos, 'contactPos')}</p>
   <p>ผู้ประสานงาน โทร ${F(v.contactTel, 'contactTel')}</p>
 </div>`;
 }
