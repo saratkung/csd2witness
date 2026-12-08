@@ -1064,12 +1064,14 @@ function renderContactPick() {
   const has = CONTACTS.length > 0;
   $('contactPick').hidden = !has;
   $('contactPickEmpty').hidden = has;
-  $('btnLoadContacts').textContent = has ? '📂 โหลดรายชื่อใหม่จาก Excel' : '📂 โหลดรายชื่อจาก Excel';
+  const noTel = has && CONTACTS.every(c => !c.tel); // เว็บสาธารณะ: มีแค่ชื่อ-ตำแหน่ง
+  $('btnLoadContacts').textContent = !has ? '📂 โหลดรายชื่อจาก Excel' : noTel ? '📂 เติมเบอร์โทรจาก Excel' : '📂 โหลดรายชื่อใหม่จาก Excel';
+  $('btnLoadContacts').title = noTel ? 'รายชื่อบนเว็บไม่มีเบอร์โทร — เลือกไฟล์ Excel รายชื่อเพื่อเติมเบอร์ (อ่านในเครื่องนี้เท่านั้น) หรือพิมพ์เบอร์เอง' : '';
   if (!has) return;
   const teams = [...new Set(CONTACTS.map(c => c.team))];
   $('contactPick').innerHTML = '<option value="">— เลือกจากรายชื่อ หรือกรอกเองด้านล่าง —</option>' + teams.map(t =>
     `<optgroup label="${escH(t)}">` + CONTACTS.map((c, i) => c.team !== t ? '' :
-      `<option value="${i}">${escH(c.label)}${c.nick ? ` (${escH(c.nick)})` : ''} · ${escH(c.posShort)} · ${escH(c.tel)}${c.lead ? ' · หัวหน้าชุด' : ''}</option>`).join('') + '</optgroup>').join('');
+      `<option value="${i}">${escH(c.label)}${c.nick ? ` (${escH(c.nick)})` : ''} · ${escH(c.posShort)}${c.tel ? ` · ${escH(c.tel)}` : ''}${c.lead ? ' · หัวหน้าชุด' : ''}</option>`).join('') + '</optgroup>').join('');
   syncContactPick();
 }
 function initContactPick() {
@@ -1077,6 +1079,7 @@ function initContactPick() {
     const c = CONTACTS[+$('contactPick').value];
     if (!c) return;
     $('contactName').value = c.name; $('contactPos').value = c.pos; $('contactTel').value = c.tel;
+    if (!c.tel) { $('contactTel').placeholder = 'กรอกเบอร์'; setTimeout(() => $('contactTel').focus(), 0); } // เว็บสาธารณะไม่มีเบอร์ในรายชื่อ
     lastKey = 'contactName';
     update();
   };

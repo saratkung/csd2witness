@@ -35,11 +35,15 @@ function write(file, html) {
   console.log('สร้างแล้ว:', path.relative(ROOT, file), (html.length / 1024).toFixed(0) + ' KB');
 }
 
-write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, tplLetter, {}));
-
 const privFile = path.join(SRC, 'private', 'private.json');
-if (fs.existsSync(privFile)) {
-  const priv = JSON.parse(fs.readFileSync(privFile, 'utf8'));
+const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf8')) : null;
+
+// เวอร์ชันสาธารณะ: รายชื่อผู้ประสานงานมีแค่ ยศ-ชื่อ-ตำแหน่ง (ไม่มีเบอร์โทร/ชื่อเล่น)
+// เบอร์โทรเป็นข้อมูลส่วนบุคคล — ใส่เฉพาะเวอร์ชันในเครื่อง หรือโหลดจาก Excel ในเบราว์เซอร์
+const publicContacts = (priv?.contacts || []).map(({ tel, nick, ...c }) => ({ ...c, tel: '', nick: '' }));
+write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, tplLetter, {}, publicContacts));
+
+if (priv) {
   write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'), bundle(
     { ...tpl, parts: { ...tpl.parts, ...priv.parts } },
     { ...tplLetter, parts: { ...tplLetter.parts, ...(priv.letterParts || {}) } },
