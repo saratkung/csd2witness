@@ -255,8 +255,8 @@
   @keyframes fmtSwap { from { opacity: .3; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   /* หน้า Letter (หนังสือขอข้อมูล) ในพรีวิว */
   .page-stack { transform-origin: 0 0; display: flex; flex-direction: column; gap: 14px; width: max-content; }
-  .pg.letter { width: 215.9mm; height: 279.4mm; padding: 5mm 15.9mm 0 25mm; line-height: 7mm; }
-  .pg.letter .garuda { left: calc(50% + 4.6mm - 14.8mm); top: 5mm; width: 29.6mm; height: 32.4mm; }
+  .pg.letter { width: 210mm; height: 297mm; padding: 5mm 15.9mm 0 25mm; line-height: 7mm; } /* A4 */
+  .pg.letter .garuda { left: calc(50% + 4.55mm - 14.8mm); top: 5mm; width: 29.6mm; height: 32.4mm; }
   .pg.letter .ind { text-indent: 25mm; }
   .pg.letter .hdr { position: relative; margin-top: 28mm; }
   .pg.letter .hdr .addr { position: absolute; left: 102.5mm; top: 0; white-space: nowrap; letter-spacing: .02em; }
@@ -1398,7 +1398,7 @@ function renderPage(v, idx) {
 </div>`;
 }
 
-// พรีวิว "หนังสือขอความอนุเคราะห์ขอข้อมูล" — กระดาษ Letter ตามแม่แบบ (ขอบบน 5 มม. ซ้าย 25 มม. ขวา 15.9 มม.)
+// พรีวิว "หนังสือขอความอนุเคราะห์ขอข้อมูล" — กระดาษ A4 (ขอบบน 5 มม. ซ้าย 25 มม. ขวา 15.9 มม.)
 function renderLetter(v, idx) {
   const NB = '&nbsp;';
   return `<div class="pg letter">
