@@ -110,7 +110,10 @@
   table.acc { width: 100%; border-collapse: collapse; }
   table.acc th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
   table.acc td { padding: 4px 6px; vertical-align: middle; }
-  table.acc td:first-child { width: 34%; }
+  /* ตารางบัญชี: ธนาคาร | เลขบัญชี | ชื่อบัญชี (กว้างสุด) | ปุ่มลบ */
+  #accTable { table-layout: fixed; }
+  #accTable td:last-child { text-align: center; padding-left: 0; padding-right: 0; }
+  #accTable td:last-child button { padding: 8px 6px; }
   table.acc td { vertical-align: top; }
   table.acc input.warn { border-color: #e7b416; background: #fffbea; }
   table.acc input.warn:focus { box-shadow: 0 0 0 4px rgba(231,180,22,.18); }
@@ -580,7 +583,8 @@
 
     <section class="card">
       <h2><span class="n">2</span>บัญชีที่ขอข้อมูล</h2>
-      <table class="acc">
+      <table class="acc" id="accTable">
+        <colgroup><col style="width:27%"><col style="width:27%"><col><col style="width:38px"></colgroup>
         <thead><tr><th>ธนาคาร</th><th>หมายเลขบัญชี</th><th>ชื่อบัญชี</th><th></th></tr></thead>
         <tbody id="accRows"></tbody>
       </table>
@@ -589,7 +593,7 @@
         <button id="btnPaste" class="paste-btn">📋 วางจาก Excel</button>
         <button class="ghost danger" id="btnClearAcc" title="ลบบัญชีทั้งหมด">ล้างทั้งหมด</button>
       </div>
-      <div class="hint" style="margin-top:6px">บัญชีต่างธนาคารจะแยกออกเป็นหนังสือคนละฉบับอัตโนมัติ · copy แถวจาก Excel แล้วกด Ctrl+V ในช่องเลขบัญชีได้เลย</div>
+      <div class="hint" style="margin-top:6px">ไม่ทราบเลขบัญชี เว้นว่างได้ ใส่แค่ธนาคารกับชื่อบัญชี · บัญชีต่างธนาคารแยกเป็นหนังสือคนละฉบับอัตโนมัติ · copy แถวจาก Excel แล้วกด Ctrl+V ในช่องบัญชีได้เลย</div>
     </section>
 
     <section class="card">
@@ -1047,8 +1051,8 @@ function renderAccounts() {
   accounts.forEach((a, i) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><select>${bankOptions(a.bank)}</select></td>
-      <td><input type="text" placeholder="เลขบัญชี 10 หลัก" inputmode="numeric"><div class="acc-warn"></div></td>
-      <td><input type="text" placeholder="ชื่อ-สกุลเจ้าของบัญชี"></td>
+      <td><input type="text" placeholder="ไม่ทราบ เว้นว่าง" inputmode="numeric"><div class="acc-warn"></div></td>
+      <td><input type="text" placeholder="ชื่อเจ้าของบัญชี"></td>
       <td><button class="ghost danger" title="ลบ">✕</button></td>`;
     const [sel, no, nm] = tr.querySelectorAll('select, input');
     no.value = a.no; nm.value = a.name;
@@ -1152,8 +1156,9 @@ function parsePasted(text, defaultBank) {
   for (const line of lines) {
     let cells = line.includes('\t') ? line.split('\t') : line.split(/\s{2,}|,|;|\|/);
     cells = cells.map(c => c.trim().replace(/^"|"$/g, '').trim()).filter(Boolean);
-    const noIdx = cells.findIndex(isAccNo);
-    if (noIdx < 0) { skipped.push(line); continue; } // หัวตาราง/บรรทัดที่ไม่มีเลขบัญชี
+    // ข้ามแถวหัวตาราง (มีคำอย่าง "ธนาคาร" / "เลขบัญชี" / "ชื่อบัญชี" เป็นทั้งช่อง)
+    if (cells.some(c => /^(ลำดับ(ที่)?|ธนาคาร|เลข(ที่)?บัญชี|หมายเลขบัญชี|ชื่อ(บัญชี|-สกุล|ผู้ถือบัญชี)?|no\.?|bank|account( no\.?)?|name)$/i.test(c))) { skipped.push(line); continue; }
+    const noIdx = cells.findIndex(isAccNo); // ไม่มีเลขบัญชีได้ (ไม่ทราบเลข ใส่แค่ธนาคาร + ชื่อ)
     // ตัดคอลัมน์ลำดับที่ (ตัวเลขสั้น ๆ เช่น 1, 2, 3.) ออก
     const rest = cells.filter((c, i) => i !== noIdx && !/^\d{1,4}\.?$/.test(c));
     // ช่องธนาคาร = ช่องที่ตรงกับชื่อธนาคารมากที่สุด (กันชื่อคนที่มีคำว่า "ออมสิน" ฯลฯ)
@@ -1166,17 +1171,20 @@ function parsePasted(text, defaultBank) {
     // ไม่เจอคอลัมน์ธนาคาร แต่มี 2 ช่องที่เหลือ → ช่องแรกน่าจะเป็นธนาคารที่ไม่รู้จัก
     if (!bank && others.length >= 2) rawBank = others.shift();
     const name = others.join(' ').replace(/\s+/g, ' ');
-    const no = cells[noIdx].replace(/\s+/g, '');
+    // ไม่มีเลขบัญชี: ต้องมีทั้งธนาคาร (รู้จักหรือไม่ก็ได้) และชื่อบัญชี ไม่งั้นถือว่าเป็นบรรทัดอื่น
+    if (noIdx < 0 && !((bank || rawBank) && name)) { skipped.push(line); continue; }
+    const no = noIdx >= 0 ? cells[noIdx].replace(/\s+/g, '') : '';
     const r = { bank: bank || (rawBank ? '' : defaultBank), rawBank, no, name, problems: [], warnings: [] };
     if (!r.bank) r.problems.push(`ไม่รู้จักธนาคาร “${rawBank}” — เลือกเอง`);
     if (!name) r.warnings.push('ไม่มีชื่อบัญชี');
-    const d = r.bank ? digitIssue(r.bank, no) : '';
+    if (!no) r.warnings.push('ไม่ทราบเลขบัญชี — ในหนังสือจะใส่แค่ชื่อบัญชี');
+    const d = r.bank && no ? digitIssue(r.bank, no) : '';
     if (d) r.warnings.push(d.includes('เลข 0') ? d + ' (Excel มักตัดเลข 0 หน้าทิ้ง)' : d);
     rows.push(r);
   }
-  // เลขบัญชีซ้ำในชุดที่วาง / ซ้ำกับรายการเดิม
+  // เลขบัญชีซ้ำในชุดที่วาง / ซ้ำกับรายการเดิม (แถวที่ไม่มีเลขบัญชีไม่ต้องเช็ก)
   const seen = new Set(accounts.filter(a => a.no.trim()).map(a => a.bank + '|' + a.no.replace(/\D/g, '')));
-  for (const r of rows) { const k = r.bank + '|' + r.no.replace(/\D/g, ''); if (r.bank && seen.has(k)) r.warnings.push('เลขบัญชีซ้ำ'); seen.add(k); }
+  for (const r of rows) { if (!r.no) continue; const k = r.bank + '|' + r.no.replace(/\D/g, ''); if (r.bank && seen.has(k)) r.warnings.push('เลขบัญชีซ้ำ'); seen.add(k); }
   return { rows, skipped };
 }
 
@@ -1209,7 +1217,7 @@ function renderPastePreview() {
   $('pasteSummary').textContent = rows.length ? `· พบ ${rows.length} บัญชี จาก ${banks.size} ธนาคาร` : '';
   $('pasteNote').textContent = [
     rows.length - ok.length ? `ยังต้องเลือกธนาคาร ${rows.length - ok.length} แถว` : '',
-    skipped.length ? `ข้าม ${skipped.length} บรรทัดที่ไม่มีเลขบัญชี (เช่นหัวตาราง)` : '',
+    skipped.length ? `ข้าม ${skipped.length} บรรทัด (หัวตาราง หรือบรรทัดที่ไม่มีทั้งเลขบัญชีและชื่อธนาคาร)` : '',
   ].filter(Boolean).join(' · ');
   $('btnPasteOk').disabled = !ok.length || ok.length !== rows.length;
   $('btnPasteOk').textContent = ok.length !== rows.length ? 'เลือกธนาคารให้ครบก่อน'
@@ -1292,9 +1300,10 @@ function buildDocs() {
     if (!to) warns.push('ยังไม่ได้ใส่วันที่สิ้นสุดของข้อมูล');
     const issues = accIssues();
     g.accounts.forEach((a, k) => {
-      if (!a.no.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีเลขบัญชี`);
-      else if (issues[accounts.indexOf(a)]) warns.push(`บัญชี ${a.no.trim()}: ${issues[accounts.indexOf(a)]}`);
-      if (!a.name.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีชื่อบัญชี`);
+      // ไม่ทราบเลขบัญชีได้ (ใส่แค่ธนาคาร + ชื่อบัญชี) — เตือนเมื่อว่างทั้งสองช่อง
+      if (!a.no.trim() && !a.name.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีเลขบัญชีหรือชื่อบัญชี`);
+      else if (!a.name.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีชื่อบัญชี`);
+      if (a.no.trim() && issues[accounts.indexOf(a)]) warns.push(`บัญชี ${a.no.trim()}: ${issues[accounts.indexOf(a)]}`);
     });
     if (fmt === 'summons' && !bank.verified) warns.push(`ที่อยู่${bank.name}ยังไม่ได้ยืนยัน (ตั้งค่า → รายชื่อธนาคาร)`);
     if (fmt === 'letter' && !$('unitEmail').value.trim()) warns.push('ยังไม่ได้ใส่อีเมลที่ให้ธนาคารส่งข้อมูล');
@@ -1379,7 +1388,7 @@ function renderPage(v, idx) {
   <p class="ind"><b>หมายมายัง</b> <span class="u">${F(v.recipient, 'bank')}</span> <b>บ้านเลขที่</b>${BL(v.houseNo, 'bank', 14, true)}<br><b>หมู่</b>${BL(v.moo, 'bank', 22)}<b>ถนน</b>${BL(v.road, 'bank', 8, true)} <b>แขวง</b>${BL(v.subdistrict, 'bank', 8, true)} <b>เขต</b>${BL(v.district, 'bank', 8, true)} <b>จังหวัด</b>${BL(v.province, 'bank', 8, true)}</p>
   <p class="ind just"><b>ด้วยเหตุที่</b> ${F(v.reason, 'reason')} “${F(v.charge, 'charge')}” ${F(v.reason2, 'reason2')} ${F(v.count, 'accRows')} บัญชี ดังนี้</p>
   <p style="line-height:3mm">${NB}</p>
-  ${v.accounts.map((a, k) => `<p style="padding-left:25.4mm"><b>${escH(a.bankName)} หมายเลขบัญชี ${F(a.accNo, 'acc:' + k)} ชื่อบัญชี ${F(a.accName, 'acc:' + k)}</b></p>`).join('')}
+  ${v.accounts.map((a, k) => `<p style="padding-left:25.4mm"><b>${escH(a.bankName)} ${a.accNo ? `หมายเลขบัญชี ${F(a.accNo, 'acc:' + k)} ` : ''}ชื่อบัญชี ${F(a.accName, 'acc:' + k)}</b></p>`).join('')}
   <p class="ind just">จึงประสานมายังท่าน เพื่อขอ${F(v.requestText, 'requestText')} <b>${F(v.rangeText, 'fromDate')}</b> เพื่อ${F(v.purpose, 'purpose')}</p>
   <p class="ind">ฉะนั้นให้<span class="u"> ท่านส่งมอบพยานเอกสารดังกล่าว </span>ไป ณ<span class="u">${NB.repeat(3)}${F(v.deliverTo, 'deliverTo')}${NB.repeat(3)}</span> ภายในวันที่${BL(v.dueDay.trim(), 'dueDate', 9)}เดือน${BL(v.dueMonth, 'dueDate', 6)}พ.ศ.${BL(v.dueYear, 'dueDate', 18)}เวลา${BL(v.dueTime, 'dueTime', 18)}น.</p>
   <div class="sig">
@@ -1412,7 +1421,7 @@ function renderLetter(v, idx) {
   <p style="margin-top:2mm">เรียน${NB.repeat(2)}${F(v.letterTo, 'bank')}</p>
   <p class="ind just">ด้วยเจ้าหน้าที่ตำรวจ${escH(v.unit)} ${F(v.reasonL, 'reasonL')} “${F(v.charge, 'charge')}” ${F(v.reasonL2, 'reasonL2')} จำนวน ${F(v.count, 'accRows')} บัญชี คือ</p>
   <div class="accs" style="margin:2mm 0">
-    ${v.accounts.map((a, k) => `<p>${k + 1}.${NB.repeat(3)}หมายเลขบัญชี ${F(a.accNo, 'acc:' + k)} ชื่อบัญชี ${F(a.accName, 'acc:' + k)}</p>`).join('')}
+    ${v.accounts.map((a, k) => `<p>${k + 1}.${NB.repeat(3)}${a.accNo ? `หมายเลขบัญชี ${F(a.accNo, 'acc:' + k)} ` : ''}ชื่อบัญชี ${F(a.accName, 'acc:' + k)}</p>`).join('')}
   </div>
   <p class="ind just">${F(v.legalText, 'legalText')} ${F(v.requestText, 'requestText')} ย้อนหลัง <b>${F(v.rangeText, 'fromDate')}</b></p>
   <p class="ind just">เพื่อประกอบการสืบสวนสอบสวนคดีอาญา ขอให้ท่านส่งข้อมูลดังกล่าวให้เจ้าหน้าที่ตำรวจ${escH(v.unit)} ทางจดหมายอิเล็กทรอนิกส์ (ในรูปแบบไฟล์ Excel) ไปยัง Email: ${F(v.email, 'unitEmail')} ทั้งนี้ได้มอบหมายให้${F(v.contactName, 'contactName')} ตำแหน่ง ${F(v.contactPos, 'contactPos')} เป็นผู้ติดต่อประสานงาน ผลเป็นประการใดโปรดแจ้งให้${escH(v.unit)} ทราบด้วย ${F(v.closingL, 'closingL')}</p>
@@ -1502,10 +1511,23 @@ function slotXML(slot, text) {
   const keep = Math.max(1, slot.n - Math.ceil(visibleLen(text) / 5));
   return `<w:r>${slot.textRPr}<w:t xml:space="preserve"> ${escX(text)} </w:t></w:r>` + slot.tab.repeat(keep);
 }
+// บรรทัดบัญชีกรณี "ไม่ทราบเลขบัญชี": ตัด "หมายเลขบัญชี {เลข}" ออก เหลือ "ชื่อบัญชี {ชื่อ}"
+function accountParaFor(para, a) {
+  if (a.accNo) return para;
+  if (para.includes('หมายเลขบัญชี {{accNo}} ')) return para.replace('หมายเลขบัญชี {{accNo}} ', ''); // หนังสือขอข้อมูล (run เดียว)
+  // หมายเรียก: ข้อความแยกหลาย run → ล้างตั้งแต่ "หมายเลขบัญชี" จนถึงช่องว่างหลัง {{accNo}}
+  let state = 0;
+  return para.replace(/(<w:t(?: [^>]*)?>)([^<]*)(<\/w:t>)/g, (m, open, text, close) => {
+    if (state === 0 && text.includes('หมายเลขบัญชี')) { state = 1; return open + close; }
+    if (state === 1) { if (text.includes('{{accNo}}')) state = 2; return open + close; }
+    if (state === 2) { state = 3; return text.trim() === '' ? open + close : m; }
+    return m;
+  });
+}
 function makeDocx(v) {
   if (v.format === 'letter') return makeLetterDocx(v);
   let xml = atobUtf8(TEMPLATE.parts['word/document.xml']);
-  xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(TEMPLATE.accountPara, a)).join(''))
+  xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(accountParaFor(TEMPLATE.accountPara, a), a)).join(''))
            .replace('{{@accuser}}', slotXML(TEMPLATE.slots.accuser, v.accuser))
            .replace('{{@suspect}}', slotXML(TEMPLATE.slots.suspect, v.suspect))
            .replace('{{@signature}}', v.signature ? TEMPLATE.slots.signature : '');
@@ -1517,7 +1539,7 @@ function makeDocx(v) {
 // หนังสือขอความอนุเคราะห์ขอข้อมูล: บรรทัดบัญชีมีเลขลำดับอัตโนมัติจาก numbering ของ Word
 function makeLetterDocx(v) {
   let xml = atobUtf8(TEMPLATE_LETTER.parts['word/document.xml']);
-  xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(TEMPLATE_LETTER.accountPara, a)).join(''))
+  xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(accountParaFor(TEMPLATE_LETTER.accountPara, a), a)).join(''))
            .replace('{{@signature}}', v.signature ? TEMPLATE_LETTER.slots.signature : '');
   xml = fill(xml, v);
   const entries = Object.entries(TEMPLATE_LETTER.parts).map(([name, b64]) =>
