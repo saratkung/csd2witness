@@ -233,6 +233,43 @@
   @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes flash { 0% { background: #ffd84d; box-shadow: 0 0 0 3px rgba(255,200,0,.6); } 100% { box-shadow: 0 0 0 0 rgba(255,200,0,0); } }
 
+  /* ---------- สลับรูปแบบหนังสือ (หมายเรียก / หนังสือขอข้อมูล) ---------- */
+  body[data-fmt="summons"] [data-only="letter"], body[data-fmt="letter"] [data-only="summons"] { display: none !important; }
+  .fmt-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; margin-bottom: 16px; border-radius: 16px;
+    background: linear-gradient(115deg, var(--navy-800), var(--navy-700)); box-shadow: 0 8px 22px rgba(6,15,38,.25); animation: rise .5s var(--ease) both; }
+  .fmt-switch button { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; border-radius: 11px;
+    padding: 9px 12px; background: transparent; color: #9fb0d3; box-shadow: none; transform: none; transition: color .25s; }
+  .fmt-switch button:hover { background: rgba(255,255,255,.06); transform: none; box-shadow: none; }
+  .fmt-switch button b { display: block; font-size: 14.5px; }
+  .fmt-switch button small { display: block; font-size: 11.5px; font-weight: 500; opacity: .8; }
+  .fmt-switch button .fi { font-size: 22px; transition: transform .35s var(--ease); }
+  .fmt-switch button.active { color: var(--navy-800); }
+  .fmt-switch button.active .fi { transform: scale(1.15) rotate(-6deg); }
+  .fmt-switch .fmt-pill { position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 6px; width: calc(50% - 9px); border-radius: 11px; background: #fff;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25); transition: transform .4s var(--ease); }
+  .fmt-switch .fmt-pill::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, var(--red-600), var(--blue-500)); }
+  body[data-fmt="letter"] .fmt-switch .fmt-pill { transform: translateX(calc(100% + 6px)); }
+  main.fmt-anim > div > section.card { animation: fmtSwap .45s var(--ease) both; }
+  main.fmt-anim > div > section.card:nth-of-type(2) { animation-delay: .04s; } main.fmt-anim > div > section.card:nth-of-type(3) { animation-delay: .08s; } main.fmt-anim > div > section.card:nth-of-type(4) { animation-delay: .12s; }
+  @keyframes fmtSwap { from { opacity: .3; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  /* หน้า Letter (หนังสือขอข้อมูล) ในพรีวิว */
+  .page-stack { transform-origin: 0 0; display: flex; flex-direction: column; gap: 14px; width: max-content; }
+  .pg.letter { width: 215.9mm; height: 279.4mm; padding: 5mm 15.9mm 0 25mm; line-height: 7mm; }
+  .pg.letter.p2 { height: 62mm; }
+  .pg.letter .garuda { left: calc(50% + 4.6mm - 14.8mm); top: 5mm; width: 29.6mm; height: 32.4mm; }
+  .pg.letter .ind { text-indent: 25mm; }
+  .pg.letter .hdr { position: relative; margin-top: 28mm; }
+  .pg.letter .hdr .addr { position: absolute; left: 102.5mm; top: 0; white-space: nowrap; letter-spacing: .02em; }
+  .pg.letter .accs { padding-left: 25.5mm; font-weight: 700; }
+  .pg.letter .accs p { text-indent: -6mm; padding-left: 6mm; }
+  .pg.letter .sig2 { position: relative; height: 38mm; margin-top: 4mm; }
+  .pg.letter .sig2 .closing { position: absolute; left: 88mm; top: 0; }
+  .pg.letter .sig2 .rank { position: absolute; left: 56mm; top: 13mm; }
+  .pg.letter .sig2 .sigimg { position: absolute; left: 82mm; top: 6mm; width: 47.4mm; height: 15mm; }
+  .pg.letter .sig2 .nm { position: absolute; left: 70mm; width: 90mm; text-align: center; }
+  .pg-label { font-size: 11px; color: #9fb0d3; text-align: center; margin-top: -8px; }
+
   /* ---------- หน้า loading ---------- */
   #splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; color: #fff;
     background: radial-gradient(900px 600px at 50% 40%, #1b3a7a 0%, var(--navy-800) 45%, var(--navy-900) 100%);
@@ -345,6 +382,25 @@
   .m-pencil { animation: pencil 3.6s linear infinite; }
   .m-plus { transform-origin: center; animation: plusPulse 1.8s ease-in-out infinite; }
   .m-doc { transform-origin: 50% 100%; animation: docFloat 3.6s ease-in-out infinite; }
+  /* หมายเรียก: ตราประทับกระแทกลงแล้วเกิดรอยตรา */
+  .s-stamp { transform-origin: 50% 100%; animation: stampHit 2.4s var(--ease) infinite; }
+  .s-seal { transform-origin: center; animation: sealIn 2.4s var(--ease) infinite; }
+  .s-doc { transform-origin: 50% 100%; animation: docFloat 3.6s ease-in-out infinite; }
+  .tile:hover .s-stamp, .tile:hover .s-seal { animation-duration: 1.3s; }
+  /* หนังสือขอข้อมูล: จดหมายเลื่อนออกจากซอง, ป้าย @ เด้ง */
+  .l-paper { transform-origin: 50% 100%; animation: letterOut 3s var(--ease) infinite; }
+  .l-at { transform-origin: center; animation: atPop 3s var(--ease) infinite; }
+  .tile:hover .l-paper, .tile:hover .l-at { animation-duration: 1.6s; }
+  .tiles.two { grid-template-columns: repeat(2, 320px); }
+  @media (max-width: 760px) { .tiles.two { grid-template-columns: minmax(0, 340px); } }
+  .home-back { align-self: center; margin-bottom: -10px; color: #cfd8ea; background: rgba(255,255,255,.08); border: 1px solid rgba(201,211,230,.3);
+    animation: rise .4s var(--ease) both; }
+  .home-back:hover { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(201,211,230,.6); }
+  .home-back[hidden] { display: none; }
+  @keyframes stampHit { 0%, 100% { transform: translateY(-16px) rotate(-8deg); } 35% { transform: translateY(-16px) rotate(-8deg); } 48% { transform: translateY(14px) rotate(0); } 56% { transform: translateY(10px) rotate(0); } 75% { transform: translateY(-16px) rotate(-8deg); } }
+  @keyframes sealIn { 0%, 46% { transform: scale(.4); opacity: 0; } 52% { transform: scale(1.15); opacity: 1; } 60%, 90% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+  @keyframes letterOut { 0%, 10% { transform: translateY(26px); } 45%, 80% { transform: translateY(-8px); } 100% { transform: translateY(26px); } }
+  @keyframes atPop { 0%, 40% { transform: scale(0) rotate(-30deg); opacity: 0; } 52% { transform: scale(1.2) rotate(8deg); opacity: 1; } 60%, 85% { transform: scale(1) rotate(0); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
   .tile .t { font-size: 19px; font-weight: 800; margin-top: 2px; }
   .tile .d { font-size: 13px; line-height: 1.6; color: #c3cee6; flex: 1; max-width: 240px; }
   .tile .m { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 12px; color: #9fb0d3; }
@@ -455,7 +511,8 @@
       <img id="homeLogo" alt="">
       <div><h1>CSD<span class="two">2</span> WITNESS DRAFT</h1><div class="tag">ระบบร่างหมายเรียกพยานเอกสาร</div></div>
     </div>
-    <h2 class="home-q">ต้องการร่างหนังสือแบบไหน?<small>เลือกประเภท แล้วกรอกข้อมูล → ดูตัวอย่าง → สร้างไฟล์ Word</small></h2>
+    <button class="home-back" id="homeBack" hidden>← กลับไปเลือกประเภท</button>
+    <h2 class="home-q" id="homeQ"></h2>
     <div class="tiles" id="homeTiles"></div>
     <div class="home-foot"><span class="dot"></span>ไม่เก็บข้อมูล · ไม่ส่งข้อมูลออกอินเทอร์เน็ต</div>
   </div>
@@ -485,22 +542,39 @@
 
 <main>
   <div>
+    <!-- รูปแบบหนังสือ (ธนาคาร): หมายเรียกพยานเอกสาร / หนังสือขอความอนุเคราะห์ขอข้อมูล -->
+    <div class="fmt-switch" id="fmtSwitch" role="tablist" aria-label="รูปแบบหนังสือ">
+      <button role="tab" data-fmt="summons"><span class="fi">📜</span><span><b>หมายเรียกพยานเอกสาร</b><small>ป.วิ.อาญา ม.132 · มีใบรับหมาย</small></span></button>
+      <button role="tab" data-fmt="letter"><span class="fi">✉️</span><span><b>หนังสือขอข้อมูล</b><small>ขอความอนุเคราะห์ · ม.52 และ 132(3)</small></span></button>
+      <i class="fmt-pill"></i>
+    </div>
+
     <section class="card">
       <h2><span class="n">1</span>ข้อมูลหนังสือ</h2>
       <div class="grid">
         <div class="c2"><label>เลขที่หนังสือ (เริ่มต้น)</label>
           <div class="row" style="flex-wrap:nowrap"><span class="hint" id="prefixView" style="white-space:nowrap"></span><input type="text" id="docNo" inputmode="numeric"></div></div>
-        <div class="c2"><label>วันที่ออกหมาย</label><input type="date" id="issueDate"></div>
+        <div class="c2"><label><span data-only="summons">วันที่ออกหมาย</span><span data-only="letter">วันที่หนังสือ</span></label><input type="date" id="issueDate"></div>
         <div class="c2"><label>ข้อหา / ฐานความผิด</label><input type="text" id="charge" value="ฉ้อโกง"></div>
-        <div class="c3"><label>ผู้กล่าวหา (เว้นว่างได้)</label><input type="text" id="accuser"></div>
-        <div class="c3"><label>ผู้ต้องหา (เว้นว่างได้)</label><input type="text" id="suspect"></div>
+        <div class="c3" data-only="summons"><label>ผู้กล่าวหา (เว้นว่างได้)</label><input type="text" id="accuser"></div>
+        <div class="c3" data-only="summons"><label>ผู้ต้องหา (เว้นว่างได้)</label><input type="text" id="suspect"></div>
+        <div class="c6" data-only="letter"><label>เรื่อง</label><input type="text" id="subject"></div>
       </div>
-      <details>
+      <details data-only="summons">
         <summary>แก้ไขข้อความเหตุที่ขอ / วัตถุประสงค์</summary>
         <div class="grid" style="margin-top:8px">
           <div class="c6"><label>ด้วยเหตุที่ … (ส่วนก่อนชื่อข้อหา)</label><input type="text" id="reason"></div>
           <div class="c6"><label>… (ส่วนหลังชื่อข้อหา ก่อนจำนวนบัญชี)</label><input type="text" id="reason2"></div>
           <div class="c6"><label>เพื่อ …</label><input type="text" id="purpose"></div>
+        </div>
+      </details>
+      <details data-only="letter">
+        <summary>แก้ไขข้อความในหนังสือ (เหตุ / อำนาจตามกฎหมาย / ข้อความท้าย)</summary>
+        <div class="grid" style="margin-top:8px">
+          <div class="c6"><label>ด้วยเจ้าหน้าที่ตำรวจ[หน่วย] … (ส่วนก่อนชื่อข้อหา)</label><input type="text" id="reasonL"></div>
+          <div class="c6"><label>… (ส่วนหลังชื่อข้อหา ก่อนจำนวนบัญชี)</label><input type="text" id="reasonL2"></div>
+          <div class="c6"><label>อำนาจตามกฎหมาย</label><input type="text" id="legalText"></div>
+          <div class="c6"><label>ข้อความขอบคุณท้ายย่อหน้า</label><input type="text" id="closingL"></div>
         </div>
       </details>
     </section>
@@ -532,23 +606,24 @@
     </section>
 
     <section class="card">
-      <h2><span class="n">4</span>กำหนดส่งเอกสาร และผู้ประสานงาน</h2>
+      <h2><span class="n">4</span><span data-only="summons">กำหนดส่งเอกสาร และผู้ประสานงาน</span><span data-only="letter">ช่องทางส่งข้อมูล และผู้ประสานงาน</span></h2>
       <div class="grid">
-        <div class="c4"><label>ส่งมอบพยานเอกสารไป ณ</label><input type="text" id="deliverTo"></div>
-        <div class="c1"><label>ภายในวันที่</label><input type="date" id="dueDate"></div>
-        <div class="c1"><label>เวลา (น.)</label><input type="text" id="dueTime" placeholder="16.30"></div>
-        <div class="c6 hint" style="margin-top:-4px">เว้นวันที่ว่างไว้ได้ ช่องในหนังสือจะเป็นเส้นว่างให้เขียนเอง</div>
-        <div class="c3"><label>ผู้ประสานงาน (กล่องมุมซ้ายล่าง)</label><input type="text" id="contactName"></div>
+        <div class="c4" data-only="summons"><label>ส่งมอบพยานเอกสารไป ณ</label><input type="text" id="deliverTo"></div>
+        <div class="c1" data-only="summons"><label>ภายในวันที่</label><input type="date" id="dueDate"></div>
+        <div class="c1" data-only="summons"><label>เวลา (น.)</label><input type="text" id="dueTime" placeholder="16.30"></div>
+        <div class="c6 hint" data-only="summons" style="margin-top:-4px">เว้นวันที่ว่างไว้ได้ ช่องในหนังสือจะเป็นเส้นว่างให้เขียนเอง</div>
+        <div class="c6" data-only="letter"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmail" inputmode="email" placeholder="อีเมลของหน่วย"></div>
+        <div class="c3"><label><span data-only="summons">ผู้ประสานงาน (กล่องมุมซ้ายล่าง)</span><span data-only="letter">ผู้ประสานงาน</span></label><input type="text" id="contactName"></div>
         <div class="c2"><label>ตำแหน่ง</label><input type="text" id="contactPos"></div>
         <div class="c1"><label>โทร.</label><input type="text" id="contactTel"></div>
       </div>
       <details>
-        <summary>ผู้ออกหมาย (ลงนาม)</summary>
+        <summary><span data-only="summons">ผู้ออกหมาย (ลงนาม)</span><span data-only="letter">ผู้ลงนาม</span></summary>
         <div class="grid" style="margin-top:8px">
           <div class="c2"><label>ยศ</label><input type="text" id="signerRank"></div>
           <div class="c2"><label>ชื่อ-สกุล</label><input type="text" id="signerName"></div>
           <div class="c2"><label>ตำแหน่ง</label><input type="text" id="signerPos"></div>
-          <div class="c6"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อผู้ออกหมาย</label></div>
+          <div class="c6"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="useSignature"> ใส่รูปลายมือชื่อผู้ลงนาม</label></div>
         </div>
       </details>
     </section>
@@ -605,12 +680,15 @@
       <div class="c1"><label>แขวง</label><input type="text" data-s="unitSub"></div>
       <div class="c1"><label>เขต</label><input type="text" data-s="unitDist"></div>
       <div class="c1"><label>จังหวัด</label><input type="text" data-s="unitProv"></div>
+      <div class="c3"><label>ที่อยู่หัวหนังสือ บรรทัด 1 (หนังสือขอข้อมูล)</label><input type="text" data-s="unitAddr1"></div>
+      <div class="c3"><label>ที่อยู่หัวหนังสือ บรรทัด 2</label><input type="text" data-s="unitAddr2"></div>
+      <div class="c3"><label>อีเมลหน่วย (รับไฟล์ Excel จากธนาคาร)</label><input type="text" data-s="unitEmail"></div>
     </div>
     <h3>รายชื่อธนาคารและที่อยู่สำนักงานใหญ่</h3>
     <p class="hint" style="margin-top:-4px">ที่อยู่ที่ติดป้าย <span class="badge">ตรวจสอบ</span> ยังหาแหล่งยืนยันไม่ได้ — ควรตรวจกับหนังสือที่เคยส่งจริงก่อนใช้</p>
     <div style="overflow:auto">
     <table class="banks">
-      <thead><tr><th>ชื่อย่อ</th><th>ชื่อในบรรทัดบัญชี</th><th style="min-width:260px">หมายมายัง</th><th>เลขที่</th><th>หมู่</th><th>ถนน</th><th>แขวง</th><th>เขต</th><th>จังหวัด</th><th>ยืนยันแล้ว</th><th></th></tr></thead>
+      <thead><tr><th>ชื่อย่อ</th><th>ชื่อในบรรทัดบัญชี</th><th style="min-width:260px">หมายมายัง (หมายเรียก)</th><th style="min-width:240px">เรียน (หนังสือขอข้อมูล)</th><th>เลขที่</th><th>หมู่</th><th>ถนน</th><th>แขวง</th><th>เขต</th><th>จังหวัด</th><th>ยืนยันแล้ว</th><th></th></tr></thead>
       <tbody id="bankRows"></tbody>
     </table>
     </div>
@@ -625,7 +703,8 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const TEMPLATE = /*__TEMPLATE__*/null;
+const TEMPLATE = /*__TEMPLATE__*/null;               // หมายเรียกพยานเอกสาร
+const TEMPLATE_LETTER = /*__TEMPLATE_LETTER__*/null; // หนังสือขอความอนุเคราะห์ขอข้อมูล
 
 // ---------------- ค่าเริ่มต้น ----------------
 const DEFAULT_SETTINGS = {
@@ -634,6 +713,7 @@ const DEFAULT_SETTINGS = {
   unitShort: 'กก.2 บก.ป',
   unitParent: 'กองบัญชาการตำรวจสอบสวนกลาง',
   unitRoad: 'พหลโยธิน', unitSub: 'จอมพล', unitDist: 'จตุจักร', unitProv: 'กรุงเทพฯ',
+  unitAddr1: 'ถนนพหลโยธิน แขวงจอมพล เขตจตุจักร', unitAddr2: 'กรุงเทพมหานคร 10900', unitEmail: '',
   contactName: '',
   contactPos: '',
   contactTel: '',
@@ -648,8 +728,12 @@ const DEFAULT_SETTINGS = {
 const HAS_SIGNATURE = !!(/*__PRIVATE_DEFAULTS__*/{}).useSignature;
 // ที่อยู่สำนักงานใหญ่ ตรวจจากเว็บไซต์/รายงานประจำปีของธนาคารและข้อมูลตลาดหลักทรัพย์ (ธ.ค. 2569)
 // verified = true  → ยืนยันจากแหล่งข้อมูลแล้ว / false → ยังยืนยันไม่ได้ ต้องตรวจเอง
+// letterTo = "เรียน ..." ในหนังสือขอข้อมูล: ธนาคารพาณิชย์ใช้ "กรรมการผู้จัดการ" ตามตัวอย่างของหน่วย, ธนาคารรัฐใช้ตำแหน่งเดียวกับหมายเรียก
+const STATE_BANKS = ['ออมสิน', 'ธ.ก.ส.', 'อาคารสงเคราะห์'];
 const mk = (short, name, corp, house, road, sub, dist, verified = false, title = 'ผู้จัดการ', prov = 'กรุงเทพมหานคร') =>
-  ({ short, name, recipient: `${title}${corp} สำนักงานใหญ่`, house, moo: '', road, sub, dist, prov, verified });
+  ({ short, name, recipient: `${title}${corp} สำนักงานใหญ่`,
+     letterTo: STATE_BANKS.includes(short) ? `${title}${corp}` : `กรรมการผู้จัดการ ${corp.replace('จำกัด(มหาชน)', 'จำกัด (มหาชน)')}`,
+     house, moo: '', road, sub, dist, prov, verified });
 const DEFAULT_BANKS = [
   mk('ไทยพาณิชย์', 'ธนาคารไทยพาณิชย์', 'ธนาคารไทยพาณิชย์ จำกัด(มหาชน)', '9', 'รัชดาภิเษก', 'จตุจักร', 'จตุจักร', true),
   mk('กสิกรไทย', 'ธนาคารกสิกรไทย', 'ธนาคารกสิกรไทย จำกัด (มหาชน)', '400/22', 'พหลโยธิน', 'สามเสนใน', 'พญาไท', true),
@@ -671,20 +755,41 @@ const DEFAULT_BANKS = [
   mk('ไอซีบีซี (ไทย)', 'ธนาคารไอซีบีซี (ไทย)', 'ธนาคารไอซีบีซี (ไทย) จำกัด (มหาชน)', '622', 'สุขุมวิท', 'คลองตัน', 'คลองเตย', true),
   mk('อิสลาม', 'ธนาคารอิสลามแห่งประเทศไทย', 'ธนาคารอิสลามแห่งประเทศไทย', '66', 'สุขุมวิท 21 (อโศก)', 'คลองเตยเหนือ', 'วัฒนา', true),
 ];
-const REQUEST_ITEMS = [
-  { t: 'ข้อมูลการเปิดบัญชี ที่อยู่ และหมายเลขโทรศัพท์ที่แจ้งไว้ขณะเปิดบัญชี', on: true },
-  { t: 'รายการเดินบัญชี (Statement)', on: true },
-  { t: 'สถานที่กดเงินของบุคคลดังกล่าวย้อนหลัง', on: true },
-  { t: 'หมายเลขไอพีแอดเดรส (IP Address) เครือข่ายอินเตอร์เน็ต ขณะทำธุรกรรมผ่านแอปพลิเคชัน', on: true },
-  { t: 'ภาพถ่ายบุคคลและสำเนาบัตรประจำตัวประชาชนที่ใช้เปิดบัญชี', on: false },
-  { t: 'ข้อมูลอุปกรณ์ (Device ID / รุ่นโทรศัพท์) ที่ผูกกับแอปพลิเคชัน', on: false },
-  { t: 'บัญชีอื่นที่เปิดไว้ภายใต้ชื่อเดียวกัน', on: false },
-];
+// รายการข้อมูลที่ขอ แยกตามรูปแบบหนังสือ (ข้อความตามตัวอย่างหนังสือจริงของหน่วย)
+const REQUEST_ITEMS = {
+  summons: [
+    { t: 'ข้อมูลการเปิดบัญชี ที่อยู่ และหมายเลขโทรศัพท์ที่แจ้งไว้ขณะเปิดบัญชี', on: true },
+    { t: 'รายการเดินบัญชี (Statement)', on: true },
+    { t: 'สถานที่กดเงินของบุคคลดังกล่าวย้อนหลัง', on: true },
+    { t: 'หมายเลขไอพีแอดเดรส (IP Address) เครือข่ายอินเตอร์เน็ต ขณะทำธุรกรรมผ่านแอปพลิเคชัน', on: true },
+    { t: 'ภาพถ่ายบุคคลและสำเนาบัตรประจำตัวประชาชนที่ใช้เปิดบัญชี', on: false },
+    { t: 'ข้อมูลอุปกรณ์ (Device ID / รุ่นโทรศัพท์) ที่ผูกกับแอปพลิเคชัน', on: false },
+    { t: 'บัญชีอื่นที่เปิดไว้ภายใต้ชื่อเดียวกัน', on: false },
+  ],
+  letter: [
+    { t: 'หมายเลขบัญชีทุกบัญชี ชื่อ-สกุล ที่อยู่และหมายเลขโทรศัพท์ของผู้เปิดบัญชีที่แจ้งไว้ขณะเปิดบัญชี', on: true },
+    { t: 'ข้อมูลหมายเลขโทรศัพท์ที่ผูกบัญชีพร้อมเพย์ไว้กับบัญชีนี้', on: true },
+    { t: 'ข้อมูลรายการเดินบัญชี', on: true },
+    { t: 'ตำแหน่งสถานที่การใช้แอปพลิเคชั่นธนาคาร รวมถึงสถานที่ถอนเงินสดผ่านตู้กดเงินอัตโนมัติของบัญชีดังกล่าว', on: true },
+    { t: 'หมายเลขไอพีแอดเดรส (IP Address) ขณะทำธุรกรรมผ่านแอปพลิเคชัน', on: false },
+    { t: 'ภาพถ่ายบุคคลและสำเนาบัตรประจำตัวประชาชนที่ใช้เปิดบัญชี', on: false },
+    { t: 'ข้อมูลอุปกรณ์ (Device ID / รุ่นโทรศัพท์) ที่ผูกกับแอปพลิเคชัน', on: false },
+  ],
+};
+// วิธีเชื่อมรายการ: หมายเรียก "ก ข และค" / หนังสือขอข้อมูล "ก, ข, ค"
+const joinRequest = (items, f) => f === 'letter' ? items.join(', ')
+  : items.length > 1 ? items.slice(0, -1).join(' ') + ' และ' + items.at(-1) : (items[0] || '');
 const DEFAULT_TEXT = {
   reason: 'การสืบสวนกรณีติดตามบุคคลตามหมายจับในคดี',
   reason2: 'ซึ่งจากการสืบสวนพบว่ามีบุคคลผู้เกี่ยวข้องในคดี ซึ่งน่าเชื่อได้ว่ามีการใช้บัญชีของท่านจำนวน',
   purpose: 'ดำเนินการสืบสวนติดตามผู้กระทำความผิดมาดำเนินคดีตามกฎหมายต่อไป',
+  subject: 'ขอความอนุเคราะห์ขอข้อมูลเพื่อประกอบการสืบสวนสอบสวน',
+  reasonL: 'ได้ทำการสืบสวนติดตามบุคคลต้องสงสัยในการกระทำความผิดฐาน',
+  reasonL2: 'ซึ่งจากการสืบสวนพบว่ามีบุคคลผู้เกี่ยวข้องในคดี ซึ่งน่าเชื่อได้ว่ามีการใช้บัญชีของท่าน',
+  legalText: 'จึงเรียนมายังท่านโดยอาศัยอำนาจ ตามประมวลกฎหมายวิธีพิจารณาความอาญา พุทธศักราช 2477 มาตรา 52 และ 132(3) เพื่อขอทราบข้อมูล',
+  closingL: 'และขอความขอบคุณท่านมา ณ โอกาสนี้',
 };
+const TH_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 
 // ---------------- สถานะ ----------------
@@ -696,11 +801,17 @@ let S = Object.assign({}, DEFAULT_SETTINGS);
 let BANKS = structuredClone(DEFAULT_BANKS);
 let accounts = [{ bank: BANKS[0].short, no: '', name: '' }];
 const docNoOverride = {}; // เลขหนังสือที่แก้เองรายธนาคาร
+let fmt = 'summons';      // รูปแบบหนังสือธนาคาร: 'summons' หมายเรียกพยานเอกสาร | 'letter' หนังสือขอข้อมูล
+// สถานะช่องติ๊ก "ข้อมูลที่ขอ" และข้อความของแต่ละรูปแบบ (สลับไปมาแล้วไม่หาย)
+const reqState = Object.fromEntries(Object.entries(REQUEST_ITEMS).map(([f, list]) =>
+  [f, { on: list.map(i => i.on), text: joinRequest(list.filter(i => i.on).map(i => i.t), f) }]));
 
 // ---------------- วันที่ไทย ----------------
 const parseD = v => { if (!v) return null; const [y, m, d] = v.split('-').map(Number); return { d, m, y }; };
 const thDate = v => { const p = parseD(v); return p ? { day: String(p.d), month: TH_MONTHS[p.m - 1], year: String(p.y + 543) } : null; };
 const thDateStr = v => { const t = thDate(v); return t ? `${t.day} ${t.month} ${t.year}` : ''; };
+// แบบย่อ เช่น "1 ม.ค.69" (ใช้ในหนังสือขอข้อมูล)
+const thDateShort = v => { const p = parseD(v); return p ? `${p.d} ${TH_MONTHS_SHORT[p.m - 1]}${String(p.y + 543).slice(-2)}` : ''; };
 const todayISO = () => { const n = new Date(); return new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
 // ---------------- ประเภทหนังสือ ----------------
@@ -766,43 +877,97 @@ const ART_MORE = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true">
   <g class="m-pencil"><path d="M0 0l20-20 6 6-20 20H0z" fill="#ffd84d"/><path d="M20-20l6 6 3-3a2 2 0 0 0 0-3l-3-3a2 2 0 0 0-3 0z" fill="#f0333d"/><path d="M0 0v6h6z" fill="#3a2a10"/></g>
   <g class="m-plus"><circle cx="90" cy="90" r="15" fill="url(#mrR)"/><path d="M90 82v16M82 90h16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>
 </svg>`;
+// ภาพสำหรับหน้าเลือกรูปแบบหนังสือธนาคาร
+const ART_SUMMONS = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="smP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3e9f6"/></linearGradient>
+    <linearGradient id="smR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a70"/><stop offset="1" stop-color="#b80f19"/></linearGradient>
+  </defs>
+  <g class="s-doc">
+    <rect x="22" y="12" width="62" height="86" rx="6" fill="url(#smP)"/>
+    <circle cx="53" cy="26" r="7" fill="none" stroke="#9fb0d3" stroke-width="2.5"/>
+    <path d="M32 42h42M32 51h42M32 60h30M32 69h36" stroke="#7d8db0" stroke-width="3" stroke-linecap="round"/>
+    <path d="M32 84h20" stroke="#7d8db0" stroke-width="2" stroke-dasharray="3 3"/>
+  </g>
+  <g class="s-seal"><circle cx="74" cy="82" r="13" fill="rgba(216,31,42,.08)" stroke="url(#smR)" stroke-width="3.5"/><path d="M67 82h14M74 75v14" stroke="#d81f2a" stroke-width="2.5" stroke-linecap="round"/></g>
+  <g class="s-stamp">
+    <rect x="66" y="40" width="16" height="22" rx="4" fill="#3a4a6b"/>
+    <rect x="60" y="60" width="28" height="9" rx="3" fill="#2a3657"/>
+    <circle cx="74" cy="37" r="8" fill="#4d5f85"/>
+  </g>
+</svg>`;
+const ART_LETTER = `<svg class="art-svg" viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="ltE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2fb"/><stop offset="1" stop-color="#9fb0d3"/></linearGradient>
+    <linearGradient id="ltF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d3e6"/></linearGradient>
+  </defs>
+  <g class="l-paper"><rect x="30" y="30" width="60" height="56" rx="4" fill="#fff"/><path d="M38 42h44M38 50h44M38 58h30" stroke="#7d8db0" stroke-width="3" stroke-linecap="round"/><path d="M60 70l4 4 9-10" fill="none" stroke="#35b26f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="M18 56l42 28 42-28v42a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill="url(#ltE)"/>
+  <path d="M18 104l34-26M102 104L68 78" stroke="#8b9bbd" stroke-width="2"/>
+  <path class="l-flap" d="M18 56l42 28 42-28" fill="url(#ltF)" stroke="#b3c1e0" stroke-width="1.5"/>
+  <g class="l-at"><circle cx="96" cy="30" r="13" fill="#2f6bff"/><text x="96" y="35.5" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" font-family="Segoe UI, sans-serif">@</text></g>
+  <path class="spark s1" d="M14 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>
+  <path class="spark s2" d="M108 60l1.4 3.5 3.5 1.4-3.5 1.4-1.4 3.5-1.4-3.5-3.5-1.4 3.5-1.4z" fill="#ffd84d"/>
+</svg>`;
 const DOC_TYPES = [
   { id: 'bank', label: 'ขอข้อมูลบัญชีธนาคาร', icon: ICON_BANK, art: ART_BANK, ready: true,
-    desc: 'หมายเรียกพยานเอกสารถึงธนาคาร ขอข้อมูลเปิดบัญชี Statement สถานที่กดเงิน และ IP Address',
-    meta: '16 ธนาคาร · วางจาก Excel ได้' },
+    desc: 'ร่างหนังสือถึงธนาคาร ขอข้อมูลเปิดบัญชี Statement สถานที่กดเงิน และ IP Address',
+    meta: '2 รูปแบบ · 16 ธนาคาร · วางจาก Excel ได้' },
   { id: 'phone', label: 'ขอข้อมูลค่ายมือถือ', icon: ICON_PHONE, art: ART_PHONE, ready: false,
     desc: 'หมายเรียกพยานเอกสารถึงผู้ให้บริการโทรศัพท์มือถือ (AIS / True / NT)' },
   { id: 'more', label: 'แบบฟอร์มอื่น', icon: ICON_PLUS, art: ART_MORE, ready: false,
     desc: 'เพิ่มแบบหนังสือใหม่ได้ เพียงส่งไฟล์ Word ตัวอย่างมา' },
 ];
+// รูปแบบหนังสือของหมวดธนาคาร (หน้าเลือกชั้นที่ 2)
+const BANK_FORMATS = [
+  { id: 'summons', label: 'หมายเรียกพยานเอกสาร', art: ART_SUMMONS, ready: true,
+    desc: 'หมายเรียกตาม ป.วิ.อาญา ม.132 ให้ธนาคารส่งมอบพยานเอกสาร มีกำหนดวันส่ง และใบรับหมายตำรวจ',
+    meta: 'หมายเรียก · ม.132' },
+  { id: 'letter', label: 'หนังสือขอข้อมูล', art: ART_LETTER, ready: true,
+    desc: 'หนังสือขอความอนุเคราะห์ขอข้อมูล ตาม ม.52 และ 132(3) ให้ธนาคารส่งไฟล์ Excel ทางอีเมล',
+    meta: 'ขอความอนุเคราะห์ · อีเมล' },
+];
 let currentType = 'bank';
-function renderTypes() {
-  $('docTypes').innerHTML = `<button class="home-btn" data-home>${ICON_HOME}หน้าแรก</button>` + DOC_TYPES.map(t =>
-    `<button data-type="${t.id}" class="${t.id === currentType ? 'active' : ''}" ${t.ready ? '' : 'disabled'}>${t.icon}${escH(t.label)}${t.ready ? '' : '<span class="soon">เร็ว ๆ นี้</span>'}</button>`).join('');
-  $('homeTiles').innerHTML = DOC_TYPES.map((t, i) =>
-    `<button class="tile" data-type="${t.id}" style="--i:${i}" ${t.ready ? '' : 'disabled'}>
+let homeLevel = 'types'; // 'types' = เลือกประเภท | 'bank' = เลือกรูปแบบหนังสือธนาคาร
+const tileHTML = (t, i, kind) =>
+  `<button class="tile" data-${kind}="${t.id}" style="--i:${i}" ${t.ready ? '' : 'disabled'}>
       <span class="art"><span class="orbit"></span>${t.art}</span>
       <span class="t">${escH(t.label)}</span>
       <span class="d">${escH(t.desc)}</span>
       <span class="m">${t.ready ? `<span>${escH(t.meta || '')}</span><span class="go">→</span>` : '<span class="soon">เร็ว ๆ นี้</span>'}</span>
-    </button>`).join('');
+    </button>`;
+function renderTypes() {
+  $('docTypes').innerHTML = `<button class="home-btn" data-home>${ICON_HOME}หน้าแรก</button>` + DOC_TYPES.map(t =>
+    `<button data-type="${t.id}" class="${t.id === currentType ? 'active' : ''}" ${t.ready ? '' : 'disabled'}>${t.icon}${escH(t.label)}${t.ready ? '' : '<span class="soon">เร็ว ๆ นี้</span>'}</button>`).join('');
+  const bankLevel = homeLevel === 'bank';
+  $('homeTiles').innerHTML = bankLevel ? BANK_FORMATS.map((t, i) => tileHTML(t, i, 'fmt')).join('') : DOC_TYPES.map((t, i) => tileHTML(t, i, 'type')).join('');
+  $('homeTiles').classList.toggle('two', bankLevel);
+  $('homeQ').innerHTML = bankLevel
+    ? 'ขอข้อมูลธนาคาร — เลือกรูปแบบหนังสือ<small>กรอกข้อมูลบัญชีครั้งเดียว สลับรูปแบบภายหลังได้ที่แถบด้านบนของฟอร์ม</small>'
+    : 'ต้องการร่างหนังสือแบบไหน?<small>เลือกประเภท แล้วกรอกข้อมูล → ดูตัวอย่าง → สร้างไฟล์ Word</small>';
+  $('homeBack').hidden = !bankLevel;
 }
 // ---------------- สลับหน้าแรก ↔ ฟอร์ม ----------------
-function showHome() {
+function showHome(level = 'types') {
   const h = $('home');
-  h.classList.remove('leave');
-  h.querySelectorAll('.tile').forEach(t => t.classList.remove('chosen'));
+  homeLevel = level;
+  renderTypes();
+  h.classList.remove('leave', 'show');
+  void h.offsetWidth; // เล่น animation การ์ดใหม่ทุกครั้ง
   h.classList.add('show');
   h.scrollTop = 0;
   setTimeout(() => h.querySelector('.tile:not(:disabled)')?.focus({ preventScroll: true }), 300);
 }
-function enterApp(type, tile) {
+function enterApp(type) {
   const t = DOC_TYPES.find(x => x.id === type);
   if (!t || !t.ready) return;
   currentType = type;
-  renderTypes();
+  if (type === 'bank') showHome('bank'); // ธนาคาร → เลือกรูปแบบหนังสือก่อน
+}
+function enterFormat(f) {
   const h = $('home');
-  h.querySelector(`.tile[data-type="${type}"]`)?.classList.add('chosen');
+  setFormat(f, false);
+  h.querySelector(`.tile[data-fmt="${f}"]`)?.classList.add('chosen');
   h.classList.add('leave');
   setTimeout(() => {
     h.classList.remove('show', 'leave');
@@ -811,40 +976,67 @@ function enterApp(type, tile) {
     window.scrollTo(0, 0);
   }, 420);
 }
+// สลับรูปแบบหนังสือ (ใช้ข้อมูลบัญชี/วันที่/ผู้ประสานงานชุดเดิม)
+function setFormat(f, animate = true) {
+  if (f === fmt && document.body.dataset.fmt === f) return;
+  fmt = f;
+  document.body.dataset.fmt = f;
+  document.querySelectorAll('#fmtSwitch [data-fmt]').forEach(b => { b.classList.toggle('active', b.dataset.fmt === f); b.setAttribute('aria-selected', b.dataset.fmt === f); });
+  renderReqChecks();
+  if (animate) { const m = document.querySelector('main'); m.classList.remove('fmt-anim'); void m.offsetWidth; m.classList.add('fmt-anim'); }
+  prevDocCount = 0; // ให้การ์ดพรีวิวเล่น animation ใหม่
+  update();
+}
 document.addEventListener('click', e => {
   const tile = e.target.closest('#homeTiles .tile');
-  if (tile) return enterApp(tile.dataset.type, tile);
-  if (e.target.closest('[data-home]') || e.target.closest('header.top .logo')) showHome();
+  if (tile) return tile.dataset.fmt ? enterFormat(tile.dataset.fmt) : enterApp(tile.dataset.type);
+  if (e.target.closest('#homeBack')) return showHome('types');
+  const sw = e.target.closest('#fmtSwitch [data-fmt]');
+  if (sw) return setFormat(sw.dataset.fmt);
+  if (e.target.closest('#docTypes [data-type="bank"]')) return showHome('bank');
+  if (e.target.closest('[data-home]') || e.target.closest('header.top .logo')) showHome('types');
 });
 
 // ---------------- ฟอร์ม ----------------
 function initForm() {
   // โลโก้ฝังไว้ที่หน้า loading ที่เดียว แล้วใช้ซ้ำที่หัวเว็บและไอคอนแท็บ (ไฟล์ไม่ต้องเก็บรูปซ้ำ)
   $('logoImg').src = $('homeLogo').src = $('favicon').href = $('logoSrc').src;
+  document.body.dataset.fmt = fmt;
+  document.querySelectorAll('#fmtSwitch [data-fmt]').forEach(b => b.classList.toggle('active', b.dataset.fmt === fmt));
   renderTypes();
   $('docNo').value = S.nextDocNo || '';
   $('issueDate').value = todayISO();
   for (const k of Object.keys(DEFAULT_TEXT)) $(k).value = DEFAULT_TEXT[k];
-  for (const k of ['contactName', 'contactPos', 'contactTel', 'signerRank', 'signerName', 'signerPos']) $(k).value = S[k];
+  for (const k of ['contactName', 'contactPos', 'contactTel', 'signerRank', 'signerName', 'signerPos', 'unitEmail']) $(k).value = S[k] || '';
   $('useSignature').checked = HAS_SIGNATURE && !!S.useSignature;
   $('useSignature').disabled = !HAS_SIGNATURE;
   if (!HAS_SIGNATURE) $('useSignature').parentElement.title = 'ยังไม่มีรูปลายเซ็น — ใส่ได้ที่ _source/private (ดู README)';
   $('deliverTo').value = S.unit;
   $('fromDate').value = `${new Date().getFullYear()}-01-01`;
+  $('reqChecks').addEventListener('change', e => {
+    const c = e.target.closest('[data-req]'); if (!c) return;
+    reqState[fmt].on[+c.dataset.req] = c.checked;
+    lastKey = 'requestText'; composeRequest();
+  });
+  $('requestText').addEventListener('input', () => { reqState[fmt].text = $('requestText').value; });
+  renderReqChecks();
+  renderAccounts();
+}
+// วาดช่องติ๊กข้อมูลที่ขอของรูปแบบปัจจุบัน
+function renderReqChecks() {
   const box = $('reqChecks');
-  REQUEST_ITEMS.forEach((it, i) => {
+  box.innerHTML = '';
+  REQUEST_ITEMS[fmt].forEach((it, i) => {
     const l = document.createElement('label');
-    l.innerHTML = `<input type="checkbox" data-req="${i}" ${it.on ? 'checked' : ''}><span></span>`;
+    l.innerHTML = `<input type="checkbox" data-req="${i}" ${reqState[fmt].on[i] ? 'checked' : ''}><span></span>`;
     l.querySelector('span').textContent = it.t;
     box.appendChild(l);
   });
-  box.addEventListener('change', () => { lastKey = 'requestText'; composeRequest(); });
-  composeRequest();
-  renderAccounts();
+  $('requestText').value = reqState[fmt].text;
 }
 function composeRequest() {
-  const items = [...document.querySelectorAll('[data-req]')].filter(c => c.checked).map(c => REQUEST_ITEMS[+c.dataset.req].t);
-  $('requestText').value = items.length > 1 ? items.slice(0, -1).join(' ') + ' และ' + items.at(-1) : (items[0] || '');
+  const items = REQUEST_ITEMS[fmt].filter((_, i) => reqState[fmt].on[i]).map(i => i.t);
+  $('requestText').value = reqState[fmt].text = joinRequest(items, fmt);
   update();
 }
 function bankOptions(sel) {
@@ -1096,7 +1288,7 @@ function buildDocs() {
     const docNo = docNoOverride[g.bank] ?? auto;
     const warns = [];
     if (!docNo) warns.push('ยังไม่ได้ใส่เลขที่หนังสือ');
-    if (!$('issueDate').value) warns.push('ยังไม่ได้เลือกวันที่ออกหมาย');
+    if (!$('issueDate').value) warns.push(fmt === 'letter' ? 'ยังไม่ได้เลือกวันที่หนังสือ' : 'ยังไม่ได้เลือกวันที่ออกหมาย');
     if (!from) warns.push('ยังไม่ได้ใส่วันที่เริ่มต้นของข้อมูล');
     if (!to) warns.push('ยังไม่ได้ใส่วันที่สิ้นสุดของข้อมูล');
     const issues = accIssues();
@@ -1105,7 +1297,8 @@ function buildDocs() {
       else if (issues[accounts.indexOf(a)]) warns.push(`บัญชี ${a.no.trim()}: ${issues[accounts.indexOf(a)]}`);
       if (!a.name.trim()) warns.push(`บัญชีที่ ${k + 1}: ยังไม่มีชื่อบัญชี`);
     });
-    if (!bank.verified) warns.push(`ที่อยู่${bank.name}ยังไม่ได้ยืนยัน (ตั้งค่า → รายชื่อธนาคาร)`);
+    if (fmt === 'summons' && !bank.verified) warns.push(`ที่อยู่${bank.name}ยังไม่ได้ยืนยัน (ตั้งค่า → รายชื่อธนาคาร)`);
+    if (fmt === 'letter' && !$('unitEmail').value.trim()) warns.push('ยังไม่ได้ใส่อีเมลที่ให้ธนาคารส่งข้อมูล');
     const v = {
       docPrefix: S.docPrefix, docNo,
       unit: S.unit, issueDay: issue.day, issueMonth: issue.month, issueYear: issue.year,
@@ -1126,9 +1319,27 @@ function buildDocs() {
       accounts: g.accounts.map(a => ({ bankName: bank.name, accNo: a.no.trim(), accName: a.name.trim() })),
       accuser: $('accuser').value.trim(), suspect: $('suspect').value.trim(),
       signature: $('useSignature').checked,
+      format: fmt,
     };
+    if (fmt === 'letter') {
+      // หนังสือขอความอนุเคราะห์ขอข้อมูล: วันที่ช่วงข้อมูลใช้แบบย่อ เช่น "1 ม.ค.69" ตามตัวอย่างของหน่วย
+      const fromS = thDateShort($('fromDate').value);
+      const toS = $('toPresent').checked ? 'ปัจจุบัน' : (thDateShort($('toDate').value) ? 'วันที่ ' + thDateShort($('toDate').value) : '');
+      const email = $('unitEmail').value.trim();
+      Object.assign(v, {
+        unitAddr1: S.unitAddr1, unitAddr2: S.unitAddr2,
+        subject: $('subject').value.trim(),
+        letterTo: bank.letterTo || bank.recipient.replace(/ สำนักงานใหญ่$/, ''),
+        reasonL: $('reasonL').value.trim(), reasonL2: $('reasonL2').value.trim(), legalText: $('legalText').value.trim(),
+        closingL: $('closingL').value.trim(),
+        rangeText: `ตั้งแต่ วันที่ ${fromS} ถึง ${toS}`,
+        email,
+        deliveryText: `เพื่อประกอบการสืบสวนสอบสวนคดีอาญา ขอให้ท่านส่งข้อมูลดังกล่าวให้เจ้าหน้าที่ตำรวจ${S.unit} ทางจดหมายอิเล็กทรอนิกส์ (ในรูปแบบไฟล์ Excel) ไปยัง Email: ${email} ทั้งนี้ได้มอบหมายให้${v.contactName} ตำแหน่ง ${v.contactPos} เป็นผู้ติดต่อประสานงาน ผลเป็นประการใดโปรดแจ้งให้${S.unit} ทราบด้วย ${$('closingL').value.trim()}`.replace(/\s+/g, ' '),
+      });
+    }
     const year = issue.year || '';
-    const fileName = `นส.ขอข้อมูล ธ.${bank.short} ${docNo}_${year} ${S.unitShort}.docx`.replace(/[\\/:*?"<>|]/g, '-');
+    const kind = fmt === 'letter' ? 'นส.ขอความอนุเคราะห์' : 'นส.ขอข้อมูล';
+    const fileName = `${kind} ธ.${bank.short} ${docNo}_${year} ${S.unitShort}.docx`.replace(/[\\/:*?"<>|]/g, '-');
     return { bank, v, warns, fileName, auto };
   });
 }
@@ -1136,7 +1347,10 @@ function buildDocs() {
 // ---------------- พรีวิว (หน้า A4 เลียนแบบไฟล์ Word) ----------------
 const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const IMG = {};
-function img(name, mime) { return IMG[name] ??= `data:${mime};base64,${TEMPLATE.parts['word/media/' + name]}`; }
+function img(name, mime, tpl = TEMPLATE) {
+  const key = (tpl === TEMPLATE ? 's:' : 'l:') + name;
+  return IMG[key] ??= `data:${mime};base64,${tpl.parts['word/media/' + name]}`;
+}
 // ช่องที่กรอก: key = id ของช่องในฟอร์ม (คลิกในพรีวิวแล้วจะเลื่อนไปที่ช่องนั้น)
 function F(val, key, required = true) {
   const t = String(val ?? '').trim();
@@ -1185,13 +1399,49 @@ function renderPage(v, idx) {
 </div>`;
 }
 
+// พรีวิว "หนังสือขอความอนุเคราะห์ขอข้อมูล" — กระดาษ Letter ตามแม่แบบ (ขอบบน 5 มม. ซ้าย 25 มม. ขวา 15.9 มม.)
+function renderLetter(v, idx) {
+  const NB = '&nbsp;';
+  return `<div class="pg letter">
+  <img class="garuda" src="${img('image1.png', 'image/png', TEMPLATE_LETTER)}" alt="">
+  <div class="hdr">
+    <p>ที่ ตช ${escH(v.docPrefix)}<b>${F(v.docNo, 'doc:' + idx)}</b></p>
+    <div class="addr">${escH(v.unit)}<br>${escH(v.unitAddr1)}<br>${escH(v.unitAddr2)}</div>
+  </div>
+  <p style="margin-top:14mm;padding-left:88mm">${F(v.issueDay, 'issueDate')}${NB.repeat(5)}${F(v.issueMonth, 'issueDate')}${NB.repeat(2)}${F(v.issueYear, 'issueDate')}</p>
+  <p style="margin-top:12mm">เรื่อง${NB.repeat(2)}${F(v.subject, 'subject')}</p>
+  <p style="margin-top:2mm">เรียน${NB.repeat(2)}${F(v.letterTo, 'bank')}</p>
+  <p class="ind just">ด้วยเจ้าหน้าที่ตำรวจ${escH(v.unit)} ${F(v.reasonL, 'reasonL')} “${F(v.charge, 'charge')}” ${F(v.reasonL2, 'reasonL2')} จำนวน ${F(v.count, 'accRows')} บัญชี คือ</p>
+  <div class="accs" style="margin:2mm 0">
+    ${v.accounts.map((a, k) => `<p>${k + 1}.${NB.repeat(3)}หมายเลขบัญชี ${F(a.accNo, 'acc:' + k)} ชื่อบัญชี ${F(a.accName, 'acc:' + k)}</p>`).join('')}
+  </div>
+  <p class="ind just">${F(v.legalText, 'legalText')} ${F(v.requestText, 'requestText')} ย้อนหลัง <b>${F(v.rangeText, 'fromDate')}</b></p>
+  <p class="ind just">เพื่อประกอบการสืบสวนสอบสวนคดีอาญา ขอให้ท่านส่งข้อมูลดังกล่าวให้เจ้าหน้าที่ตำรวจ${escH(v.unit)} ทางจดหมายอิเล็กทรอนิกส์ (ในรูปแบบไฟล์ Excel) ไปยัง Email: ${F(v.email, 'unitEmail')} ทั้งนี้ได้มอบหมายให้${F(v.contactName, 'contactName')} ตำแหน่ง ${F(v.contactPos, 'contactPos')} เป็นผู้ติดต่อประสานงาน ผลเป็นประการใดโปรดแจ้งให้${escH(v.unit)} ทราบด้วย ${F(v.closingL, 'closingL')}</p>
+  <p class="ind" style="margin-top:3mm">จึงเรียนมาเพื่อโปรดทราบและพิจารณาดำเนินการต่อไป</p>
+  <div class="sig2">
+    <div class="closing">ขอแสดงความนับถือ</div>
+    ${v.signature ? `<img class="sigimg" src="${img('image2.png', 'image/png', TEMPLATE_LETTER)}" alt="">` : ''}
+    <div class="rank">${F(v.signerRank, 'signerRank')}</div>
+    <div class="nm" style="top:21mm">( ${F(v.signerName, 'signerName')} )</div>
+    <div class="nm" style="top:28mm">${F(v.signerPos, 'signerPos')}</div>
+  </div>
+</div>
+<div class="pg letter p2">
+  <p style="margin-top:14mm">${F(v.contactName, 'contactName')} ตำแหน่ง ${F(v.contactPos, 'contactPos')}</p>
+  <p>ผู้ประสานงาน โทร ${F(v.contactTel, 'contactTel')}</p>
+</div>`;
+}
+
+// ย่อหน้ากระดาษให้พอดีความกว้างของคอลัมน์พรีวิว (รองรับหลายหน้าต่อฉบับ)
 function fitPages() {
   document.querySelectorAll('.page-wrap').forEach(w => {
-    const pg = w.querySelector('.pg');
+    const stack = w.querySelector('.page-stack');
+    if (!stack) return;
+    stack.style.transform = 'none';
     const avail = w.clientWidth - 32;
-    const scale = Math.min(1, avail / pg.offsetWidth);
-    pg.style.transform = `scale(${scale})`;
-    w.style.height = (pg.offsetHeight * scale + 32) + 'px';
+    const scale = Math.min(1, avail / stack.offsetWidth);
+    stack.style.transform = `scale(${scale})`;
+    w.style.height = (stack.offsetHeight * scale + 32) + 'px';
   });
 }
 window.addEventListener('resize', fitPages);
@@ -1229,12 +1479,12 @@ function update() {
         <span class="hint">เลขที่</span><input type="text" value="${escH(d.v.docNo)}">
         <button class="primary cta">⬇ สร้างไฟล์ Word</button>
       </div>
-      <div class="page-wrap">${renderPage(d.v, i)}</div>
+      <div class="page-wrap"><div class="page-stack">${d.v.format === 'letter' ? renderLetter(d.v, i) : renderPage(d.v, i)}</div></div>
       ${d.warns.length ? `<div class="warns">⚠ ${d.warns.map(escH).join('<br>⚠ ')}</div>` : ''}`;
     const inp = el.querySelector('.doc-head input');
     inp.onchange = () => { if (inp.value.trim() === d.auto) delete docNoOverride[d.bank.short]; else docNoOverride[d.bank.short] = inp.value.trim(); update(); };
     el.querySelector('.doc-head button').onclick = () => download([d]);
-    el.querySelector('.pg').addEventListener('click', e => { const f = e.target.closest('.fld'); if (f) focusField(f.dataset.k); });
+    el.querySelector('.page-stack').addEventListener('click', e => { const f = e.target.closest('.fld'); if (f) focusField(f.dataset.k); });
     out.appendChild(el);
   });
   out.classList.toggle('hl', $('hlToggle').checked);
@@ -1256,6 +1506,7 @@ function slotXML(slot, text) {
   return `<w:r>${slot.textRPr}<w:t xml:space="preserve"> ${escX(text)} </w:t></w:r>` + slot.tab.repeat(keep);
 }
 function makeDocx(v) {
+  if (v.format === 'letter') return makeLetterDocx(v);
   let xml = atobUtf8(TEMPLATE.parts['word/document.xml']);
   xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(TEMPLATE.accountPara, a)).join(''))
            .replace('{{@accuser}}', slotXML(TEMPLATE.slots.accuser, v.accuser))
@@ -1263,6 +1514,16 @@ function makeDocx(v) {
            .replace('{{@signature}}', v.signature ? TEMPLATE.slots.signature : '');
   xml = fill(xml, v);
   const entries = Object.entries(TEMPLATE.parts).map(([name, b64]) =>
+    [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(b64)]);
+  return zipStore(entries, DOCX_MIME);
+}
+// หนังสือขอความอนุเคราะห์ขอข้อมูล: บรรทัดบัญชีมีเลขลำดับอัตโนมัติจาก numbering ของ Word
+function makeLetterDocx(v) {
+  let xml = atobUtf8(TEMPLATE_LETTER.parts['word/document.xml']);
+  xml = xml.replace('{{@accounts}}', v.accounts.map(a => fill(TEMPLATE_LETTER.accountPara, a)).join(''))
+           .replace('{{@signature}}', v.signature ? TEMPLATE_LETTER.slots.signature : '');
+  xml = fill(xml, v);
+  const entries = Object.entries(TEMPLATE_LETTER.parts).map(([name, b64]) =>
     [name, name === 'word/document.xml' ? new TextEncoder().encode(xml) : b64ToBytes(b64)]);
   return zipStore(entries, DOCX_MIME);
 }
@@ -1310,7 +1571,8 @@ function saveBlob(blob, name) {
 function zipName(docs) {
   const nums = docs.map(d => d.v.docNo).filter(Boolean);
   const range = nums.length ? (nums.length > 1 ? `${nums[0]}-${nums.at(-1)}` : nums[0]) : '';
-  return `หมายเรียก ธนาคาร ${docs.length} ฉบับ ${range}_${docs[0].v.issueYear} ${S.unitShort}.zip`.replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
+  const kind = docs[0].v.format === 'letter' ? 'หนังสือขอข้อมูล' : 'หมายเรียก';
+  return `${kind} ธนาคาร ${docs.length} ฉบับ ${range}_${docs[0].v.issueYear} ${S.unitShort}.zip`.replace(/\s+/g, ' ').replace(/[\\/:*?"<>|]/g, '-');
 }
 async function download(docs) {
   const missing = docs.filter(d => d.warns.some(w => !w.includes('ยังไม่ได้ยืนยัน')));
@@ -1349,7 +1611,7 @@ async function download(docs) {
 $('btnAll').onclick = () => download(buildDocs());
 
 // ---------------- ตั้งค่า ----------------
-const BANK_FIELDS = ['short', 'name', 'recipient', 'house', 'moo', 'road', 'sub', 'dist', 'prov'];
+const BANK_FIELDS = ['short', 'name', 'recipient', 'letterTo', 'house', 'moo', 'road', 'sub', 'dist', 'prov'];
 function renderBanks() {
   const tb = $('bankRows'); tb.innerHTML = '';
   BANKS.forEach((b, i) => {
@@ -1366,7 +1628,7 @@ $('btnSettings').onclick = () => {
   document.querySelectorAll('[data-s]').forEach(inp => inp.value = S[inp.dataset.s] ?? '');
   renderBanks(); $('dlgSettings').showModal();
 };
-$('btnAddBank').onclick = () => { BANKS.push({ short: '', name: 'ธนาคาร', recipient: 'ผู้จัดการธนาคาร', house: '', moo: '', road: '', sub: '', dist: '', prov: 'กรุงเทพมหานคร', verified: false }); renderBanks(); };
+$('btnAddBank').onclick = () => { BANKS.push({ short: '', name: 'ธนาคาร', recipient: 'ผู้จัดการธนาคาร', letterTo: 'กรรมการผู้จัดการ ธนาคาร', house: '', moo: '', road: '', sub: '', dist: '', prov: 'กรุงเทพมหานคร', verified: false }); renderBanks(); };
 $('btnResetBanks').onclick = () => { if (confirm('คืนค่ารายชื่อธนาคารเป็นค่าเริ่มต้น? การแก้ไขของคุณจะหายไป')) { BANKS = structuredClone(DEFAULT_BANKS); renderBanks(); } };
 function applySettings() {
   const oldUnit = S.unit;

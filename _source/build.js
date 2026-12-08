@@ -1,6 +1,10 @@
-// รวม app.html + template.json + logo เป็นหน้าเว็บไฟล์เดียว (ทำงานออฟไลน์)
+// รวม app.html + แม่แบบ (template*.json) + logo เป็นหน้าเว็บไฟล์เดียว (ทำงานออฟไลน์)
 //
 // วิธีใช้:  node _source/build.js
+//
+// แม่แบบ:
+//   template.json          — หมายเรียกพยานเอกสาร (ธนาคาร)
+//   template-letter.json   — หนังสือขอความอนุเคราะห์ขอข้อมูล (ธนาคาร)
 //
 // ผลลัพธ์:
 //   docs/index.html                      — เวอร์ชันสาธารณะ (ไม่มีลายเซ็น/ชื่อเจ้าหน้าที่) ขึ้น GitHub ได้
@@ -11,13 +15,16 @@ const path = require('path');
 
 const SRC = __dirname;
 const ROOT = path.join(SRC, '..');
-const tpl = JSON.parse(fs.readFileSync(path.join(SRC, 'template.json'), 'utf8'));
+const readJSON = f => JSON.parse(fs.readFileSync(path.join(SRC, f), 'utf8'));
+const tpl = readJSON('template.json');
+const tplLetter = readJSON('template-letter.json');
 const app = fs.readFileSync(path.join(SRC, 'app.html'), 'utf8');
 const logo = 'data:image/webp;base64,' + fs.readFileSync(path.join(SRC, 'logo.webp')).toString('base64');
 
-function bundle(template, defaults) {
+function bundle(summons, letter, defaults) {
   return app
-    .replace('/*__TEMPLATE__*/null', () => JSON.stringify(template))
+    .replace('/*__TEMPLATE__*/null', () => JSON.stringify(summons))
+    .replace('/*__TEMPLATE_LETTER__*/null', () => JSON.stringify(letter))
     .replaceAll('/*__PRIVATE_DEFAULTS__*/{}', () => JSON.stringify(defaults))
     .replaceAll('/*__LOGO__*/', () => logo);
 }
@@ -27,11 +34,13 @@ function write(file, html) {
   console.log('สร้างแล้ว:', path.relative(ROOT, file), (html.length / 1024).toFixed(0) + ' KB');
 }
 
-write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, {}));
+write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, tplLetter, {}));
 
 const privFile = path.join(SRC, 'private', 'private.json');
 if (fs.existsSync(privFile)) {
   const priv = JSON.parse(fs.readFileSync(privFile, 'utf8'));
-  write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'),
-    bundle({ ...tpl, parts: { ...tpl.parts, ...priv.parts } }, priv.defaults || {}));
+  write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'), bundle(
+    { ...tpl, parts: { ...tpl.parts, ...priv.parts } },
+    { ...tplLetter, parts: { ...tplLetter.parts, ...(priv.letterParts || {}) } },
+    priv.defaults || {}));
 }
