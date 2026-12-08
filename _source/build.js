@@ -38,9 +38,9 @@ function write(file, html) {
 const privFile = path.join(SRC, 'private', 'private.json');
 const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf8')) : null;
 
-// เวอร์ชันสาธารณะ: รายชื่อผู้ประสานงานมีแค่ ยศ-ชื่อ-ตำแหน่ง (ไม่มีเบอร์โทร/ชื่อเล่น)
-// เบอร์โทรเป็นข้อมูลส่วนบุคคล — ใส่เฉพาะเวอร์ชันในเครื่อง หรือโหลดจาก Excel ในเบราว์เซอร์
-const publicContacts = (priv?.contacts || []).map(({ tel, nick, ...c }) => ({ ...c, tel: '', nick: '' }));
+// เวอร์ชันสาธารณะ: รายชื่อผู้ประสานงาน (สารวัตร) ยศ-ชื่อ-ตำแหน่ง-เบอร์โทร ตามที่หน่วยตัดสินใจให้ฟิกซ์บนเว็บ
+// (ไม่ใส่ชื่อเล่น) — รายชื่อกำลังพลคนอื่นในไฟล์ Excel ยังไม่ขึ้นเว็บ
+const publicContacts = (priv?.contacts || []).map(({ nick, ...c }) => ({ ...c, nick: '' }));
 write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, tplLetter, {}, publicContacts));
 
 if (priv) {
