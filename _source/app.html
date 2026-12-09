@@ -87,6 +87,7 @@
   input:hover, select:hover, textarea:hover { border-color: #c3cfe6; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue-500); background: #fff; box-shadow: 0 0 0 4px rgba(47,107,255,.14); }
   input:disabled { opacity: .5; }
+  input[readonly] { background: #eef2f9; color: var(--navy-800); font-weight: 600; cursor: default; border-color: var(--line); box-shadow: none; }
   input[type=checkbox] { accent-color: var(--blue-600); width: 16px; height: 16px; }
   textarea { resize: vertical; min-height: 64px; }
   button { cursor: pointer; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 600; border: 1.5px solid var(--line); background: #fff; color: var(--ink);
@@ -679,8 +680,8 @@
         <div class="c1" data-only="summons"><label>ภายในวันที่</label><input type="date" id="dueDate"></div>
         <div class="c1" data-only="summons"><label>เวลา (น.)</label><input type="text" id="dueTime" placeholder="16.30"></div>
         <div class="c6 hint" data-only="summons" style="margin-top:-4px">เว้นวันที่ว่างไว้ได้ ช่องในหนังสือจะเป็นเส้นว่างให้เขียนเอง</div>
-        <div class="c6" data-only="letter" data-type-only="bank"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmail" inputmode="email" placeholder="อีเมลของหน่วย"></div>
-        <div class="c6" data-type-only="phone"><label>ให้ค่ายมือถือส่งข้อมูล (ไฟล์ Excel) ทางอีเมล</label><input type="text" id="unitEmailPhone" inputmode="email" placeholder="อีเมลของหน่วย"></div>
+        <div class="c6" data-only="letter" data-type-only="bank"><label>ให้ธนาคารส่งข้อมูล (ไฟล์ Excel) ทางอีเมล <span class="hint">(อีเมลหน่วย)</span></label><input type="text" id="unitEmail" readonly tabindex="-1"></div>
+        <div class="c6" data-type-only="phone"><label>ให้ค่ายมือถือส่งข้อมูล (ไฟล์ Excel) ทางอีเมล <span class="hint">(อีเมลหน่วย)</span></label><input type="text" id="unitEmailPhone" readonly tabindex="-1"></div>
         <div class="c6 contact-pick" id="contactPickWrap">
           <label>เลือกผู้ประสานงาน (ระดับสารวัตรขึ้นไป)</label>
           <div class="row" style="flex-wrap:nowrap">
@@ -769,7 +770,6 @@
       <div class="c1"><label>จังหวัด</label><input type="text" data-s="unitProv"></div>
       <div class="c3"><label>ที่อยู่หัวหนังสือ บรรทัด 1 (หนังสือขอข้อมูล)</label><input type="text" data-s="unitAddr1"></div>
       <div class="c3"><label>ที่อยู่หัวหนังสือ บรรทัด 2</label><input type="text" data-s="unitAddr2"></div>
-      <div class="c3"><label>อีเมลหน่วย (รับไฟล์ Excel จากธนาคาร)</label><input type="text" data-s="unitEmail"></div>
       <div class="c1"><label>ยศผู้ลงนาม (ผู้กำกับ)</label><input type="text" data-s="signerRank"></div>
       <div class="c2"><label>ชื่อ-สกุลผู้ลงนาม</label><input type="text" data-s="signerName"></div>
       <div class="c3"><label>ตำแหน่งผู้ลงนาม</label><input type="text" data-s="signerPos"></div>
@@ -807,8 +807,7 @@ const DEFAULT_SETTINGS = {
   unitShort: 'กก.2 บก.ป',
   unitParent: 'กองบัญชาการตำรวจสอบสวนกลาง',
   unitRoad: 'พหลโยธิน', unitSub: 'จอมพล', unitDist: 'จตุจักร', unitProv: 'กรุงเทพฯ',
-  unitAddr1: 'ถนนพหลโยธิน แขวงจอมพล เขตจตุจักร', unitAddr2: 'กรุงเทพมหานคร 10900', unitEmail: '',
-  unitEmailPhone: 'police2csd@cib.go.th', // อีเมลราชการของหน่วย (ตามตัวอย่างหนังสือถึงค่ายมือถือ)
+  unitAddr1: 'ถนนพหลโยธิน แขวงจอมพล เขตจตุจักร', unitAddr2: 'กรุงเทพมหานคร 10900',
   contactName: '',
   contactPos: '',
   contactTel: '',
@@ -901,7 +900,6 @@ const DEFAULT_TEXT = {
   cctvWho: 'ผู้ต้องสงสัย',
   cctvAction: 'ปรากฏตัวบริเวณ',
 };
-const TH_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 
 // ---------------- สถานะ ----------------
@@ -918,12 +916,15 @@ let fmt = 'summons';      // รูปแบบหนังสือธนาค
 const reqState = Object.fromEntries(Object.entries(REQUEST_ITEMS).map(([f, list]) =>
   [f, { on: list.map(i => i.on), text: joinRequest(list.filter(i => i.on).map(i => i.t), f) }]));
 
+// อีเมลหน่วย (ฟิกซ์ ไม่ให้แก้บนเว็บ)
+const UNIT_EMAILS = {
+  unitEmail: 'police2csd@gmail.com',       // หนังสือขอข้อมูลธนาคาร
+  unitEmailPhone: 'police2csd@gmail.com',   // หนังสือถึงค่ายมือถือ
+};
 // ---------------- วันที่ไทย ----------------
 const parseD = v => { if (!v) return null; const [y, m, d] = v.split('-').map(Number); return { d, m, y }; };
 const thDate = v => { const p = parseD(v); return p ? { day: String(p.d), month: TH_MONTHS[p.m - 1], year: String(p.y + 543) } : null; };
 const thDateStr = v => { const t = thDate(v); return t ? `${t.day} ${t.month} ${t.year}` : ''; };
-// แบบย่อ เช่น "1 ม.ค.69" (ใช้ในหนังสือขอข้อมูล)
-const thDateShort = v => { const p = parseD(v); return p ? `${p.d} ${TH_MONTHS_SHORT[p.m - 1]}${String(p.y + 543).slice(-2)}` : ''; };
 const todayISO = () => { const n = new Date(); return new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
 // ---------------- ประเภทหนังสือ ----------------
@@ -1153,7 +1154,8 @@ function initForm() {
   $('docNo').value = S.nextDocNo || '';
   $('issueDate').value = todayISO();
   for (const k of Object.keys(DEFAULT_TEXT)) $(k).value = DEFAULT_TEXT[k];
-  for (const k of ['contactName', 'contactPos', 'contactTel', 'unitEmail', 'unitEmailPhone']) $(k).value = S[k] || '';
+  for (const k of ['contactName', 'contactPos', 'contactTel']) $(k).value = S[k] || '';
+  for (const [k, v] of Object.entries(UNIT_EMAILS)) $(k).value = v; // ฟิกซ์ ไม่ให้แก้
   syncSigner();
   $('useSignature').checked = HAS_SIGNATURE && !!S.useSignature;
   $('useSignature').disabled = !HAS_SIGNATURE;
@@ -2043,9 +2045,8 @@ function buildDocs() {
       format: fmt,
     };
     if (fmt === 'letter') {
-      // หนังสือขอความอนุเคราะห์ขอข้อมูล: วันที่ช่วงข้อมูลใช้แบบย่อ เช่น "1 ม.ค.69" ตามตัวอย่างของหน่วย
-      const fromS = thDateShort($('fromDate').value);
-      const toS = $('toPresent').checked ? 'ปัจจุบัน' : (thDateShort($('toDate').value) ? 'วันที่ ' + thDateShort($('toDate').value) : '');
+      // หนังสือขอความอนุเคราะห์ขอข้อมูล: วันที่ช่วงข้อมูลเขียนเต็ม เช่น "1 มกราคม 2569"
+      const fromS = from, toS = to;
       const email = $('unitEmail').value.trim();
       Object.assign(v, {
         unitAddr1: S.unitAddr1, unitAddr2: S.unitAddr2,
