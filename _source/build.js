@@ -72,17 +72,24 @@ function lock(html, pin) {
 const privFile = path.join(SRC, 'private', 'private.json');
 const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf8')) : null;
 
-// เวอร์ชันสาธารณะ: รายชื่อผู้ประสานงาน (สารวัตร) ยศ-ชื่อ-ตำแหน่ง-เบอร์โทร ตามที่หน่วยตัดสินใจให้ฟิกซ์บนเว็บ
-// (ไม่ใส่ชื่อเล่น) — รายชื่อกำลังพลคนอื่นในไฟล์ Excel ยังไม่ขึ้นเว็บ
-const publicContacts = (priv?.contacts || []).map(({ nick, ...c }) => ({ ...c, nick: '' }));
-const publicHtml = bundle(tpl, tplLetter, tplPhone, {}, publicContacts);
-write(path.join(ROOT, 'docs', 'index.html'), NO_PIN ? publicHtml : lock(publicHtml, PIN));
-console.log(NO_PIN ? '  ⚠ ไม่ได้ล็อกด้วย PIN' : '  🔒 ล็อกด้วย PIN แล้ว (จาก ' + (process.env.APP_PIN ? 'APP_PIN' : '_source/private/pin.txt') + ')');
+// เวอร์ชันเต็ม (มีรูปลายเซ็น ค่าเริ่มต้นของหน่วย รายชื่อผู้ประสานงานครบ) — ใช้ได้เมื่อมี _source/private/private.json
+const fullHtml = priv && bundle(
+  { ...tpl, parts: { ...tpl.parts, ...priv.parts } },
+  { ...tplLetter, parts: { ...tplLetter.parts, ...(priv.letterParts || {}) } },
+  { ...tplPhone, parts: { ...tplPhone.parts, ...(priv.phoneParts || {}) } },
+  priv.defaults || {}, priv.contacts || []);
 
-if (priv) {
-  write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'), bundle(
-    { ...tpl, parts: { ...tpl.parts, ...priv.parts } },
-    { ...tplLetter, parts: { ...tplLetter.parts, ...(priv.letterParts || {}) } },
-    { ...tplPhone, parts: { ...tplPhone.parts, ...(priv.phoneParts || {}) } },
-    priv.defaults || {}, priv.contacts || []));
+// เวอร์ชันบนเว็บ (docs/index.html):
+//   ล็อก PIN  → ใส่ข้อมูลเต็มเหมือนเวอร์ชันในเครื่อง (ถูกเข้ารหัสทั้งหน้า ไม่มี PIN อ่านไม่ได้)
+//   --no-pin  → เฉพาะข้อมูลที่เปิดเผยได้: ไม่มีลายเซ็น/ค่าเริ่มต้น, รายชื่อสารวัตรไม่ใส่ชื่อเล่น
+if (NO_PIN) {
+  const publicContacts = (priv?.contacts || []).map(({ nick, ...c }) => ({ ...c, nick: '' }));
+  write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, tplLetter, tplPhone, {}, publicContacts));
+  console.log('  ⚠ ไม่ได้ล็อกด้วย PIN — ไม่ใส่ลายเซ็นและข้อมูลส่วนตัว');
+} else {
+  write(path.join(ROOT, 'docs', 'index.html'), lock(fullHtml || bundle(tpl, tplLetter, tplPhone, {}, []), PIN));
+  console.log('  🔒 ล็อกด้วย PIN แล้ว (จาก ' + (process.env.APP_PIN ? 'APP_PIN' : '_source/private/pin.txt') + ')'
+    + (fullHtml ? ' — ข้อมูลเต็ม (ลายเซ็น + รายชื่อ)' : ' — ไม่มี private.json จึงไม่มีลายเซ็น'));
 }
+
+if (fullHtml) write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'), fullHtml);
