@@ -12,8 +12,15 @@
 //   docs/index.html                      — เวอร์ชันสาธารณะ (ไม่มีลายเซ็น/ชื่อเจ้าหน้าที่) ขึ้น GitHub ได้
 //   ร่างหมายเรียกพยานเอกสาร.html          — เวอร์ชันใช้งานในเครื่อง สร้างเฉพาะเมื่อมี _source/private/private.json
 //                                          (มีรูปลายเซ็นและค่าเริ่มต้นของหน่วย) — ไม่ขึ้น git
+//
+// PIN: เวอร์ชันสาธารณะ (docs/index.html) ถูกเข้ารหัสทั้งหน้าด้วย PIN — เปิดแล้วเห็นแค่หน้าใส่ PIN
+//   ตั้ง PIN ไว้ที่ _source/private/pin.txt (บรรทัดแรก) หรือตัวแปร APP_PIN — ไม่ขึ้น git
+//   เปลี่ยน PIN = แก้ไฟล์แล้ว build ใหม่ (PIN เดิมใช้ไม่ได้ทันทีกับไฟล์ใหม่)
+//   node _source/build.js --no-pin  → สร้างแบบไม่ล็อก
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const zlib = require('zlib');
 
 const SRC = __dirname;
 const ROOT = path.join(SRC, '..');
@@ -41,13 +48,36 @@ function write(file, html) {
   console.log('สร้างแล้ว:', path.relative(ROOT, file), (html.length / 1024).toFixed(0) + ' KB');
 }
 
+// ---------- ล็อกด้วย PIN: gzip → AES-256-GCM (กุญแจ = PBKDF2-SHA256 จาก PIN) แล้วฝังในหน้า lock.html ----------
+const PIN_FILE = path.join(SRC, 'private', 'pin.txt');
+const NO_PIN = process.argv.includes('--no-pin');
+const PIN = (process.env.APP_PIN || (fs.existsSync(PIN_FILE) ? fs.readFileSync(PIN_FILE, 'utf8').split(/\r?\n/)[0] : '')).trim();
+if (!PIN && !NO_PIN) {
+  console.error('ยังไม่ได้ตั้ง PIN: ใส่ PIN ในไฟล์ _source/private/pin.txt (หรือตัวแปร APP_PIN)\nถ้าตั้งใจสร้างแบบไม่ล็อก ให้รัน: node _source/build.js --no-pin');
+  process.exit(1);
+}
+if (PIN && PIN.length < 6) console.warn('คำเตือน: PIN สั้นกว่า 6 ตัว เดาได้ง่าย');
+const PBKDF2_ITER = 600000;
+function lock(html, pin) {
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
+  const key = crypto.pbkdf2Sync(Buffer.from(pin, 'utf8'), salt, PBKDF2_ITER, 32, 'sha256');
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([c.update(zlib.gzipSync(Buffer.from(html, 'utf8'), { level: 9 })), c.final(), c.getAuthTag()]);
+  const payload = { v: 1, iter: PBKDF2_ITER, salt: salt.toString('base64'), iv: iv.toString('base64'), data: data.toString('base64') };
+  return fs.readFileSync(path.join(SRC, 'lock.html'), 'utf8')
+    .replace('/*__PAYLOAD__*/', () => JSON.stringify(payload))
+    .replaceAll('/*__LOGO__*/', () => logo);
+}
+
 const privFile = path.join(SRC, 'private', 'private.json');
 const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf8')) : null;
 
 // เวอร์ชันสาธารณะ: รายชื่อผู้ประสานงาน (สารวัตร) ยศ-ชื่อ-ตำแหน่ง-เบอร์โทร ตามที่หน่วยตัดสินใจให้ฟิกซ์บนเว็บ
 // (ไม่ใส่ชื่อเล่น) — รายชื่อกำลังพลคนอื่นในไฟล์ Excel ยังไม่ขึ้นเว็บ
 const publicContacts = (priv?.contacts || []).map(({ nick, ...c }) => ({ ...c, nick: '' }));
-write(path.join(ROOT, 'docs', 'index.html'), bundle(tpl, tplLetter, tplPhone, {}, publicContacts));
+const publicHtml = bundle(tpl, tplLetter, tplPhone, {}, publicContacts);
+write(path.join(ROOT, 'docs', 'index.html'), NO_PIN ? publicHtml : lock(publicHtml, PIN));
+console.log(NO_PIN ? '  ⚠ ไม่ได้ล็อกด้วย PIN' : '  🔒 ล็อกด้วย PIN แล้ว (จาก ' + (process.env.APP_PIN ? 'APP_PIN' : '_source/private/pin.txt') + ')');
 
 if (priv) {
   write(path.join(ROOT, 'ร่างหมายเรียกพยานเอกสาร.html'), bundle(

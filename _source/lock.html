@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CSD2 Witness Draft — ใส่ PIN</title>
+<style>
+  /* หน้าใส่ PIN: ตัวแอปทั้งหมดถูกเข้ารหัสไว้ (AES-GCM, กุญแจจาก PIN ด้วย PBKDF2) — ไม่มี PIN ก็อ่านเนื้อหาไม่ได้ */
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font: 15px/1.55 "Leelawadee UI", "Tahoma", sans-serif; color: #fff;
+    background: radial-gradient(900px 500px at 80% -10%, #1d3a86 0%, transparent 60%),
+                linear-gradient(115deg, #060f26 0%, #0b1a3d 45%, #12285a 100%); }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .35;
+    background: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
+  .card { position: relative; width: min(360px, 100%); padding: 32px 28px 26px; border-radius: 18px; text-align: center;
+    background: rgba(255,255,255,.06); box-shadow: 0 0 0 1px rgba(201,211,230,.25), 0 24px 60px rgba(0,0,0,.45);
+    backdrop-filter: blur(6px); }
+  .card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 18px 18px;
+    background: linear-gradient(90deg, #d81f2a 0 22%, #2f6bff 22% 100%); }
+  .logo { width: 76px; height: 76px; border-radius: 18px; display: block; margin: 0 auto 14px;
+    box-shadow: 0 0 0 2px rgba(201,211,230,.55), 0 8px 24px rgba(0,0,0,.45); }
+  h1 { margin: 0; font: italic 900 22px/1.1 "Segoe UI", "Leelawadee UI", sans-serif; letter-spacing: .5px; }
+  h1 b { color: #f0333d; }
+  .sub { margin: 4px 0 22px; color: #c9d3e6; font-size: 14px; }
+  label { display: block; margin-bottom: 8px; color: #dfe6f5; font-size: 14px; }
+  input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(201,211,230,.45); outline: none;
+    background: rgba(6,15,38,.55); color: #fff; font-size: 22px; letter-spacing: 8px; text-align: center; }
+  input:focus { border-color: #2f6bff; box-shadow: 0 0 0 3px rgba(47,107,255,.35); }
+  button { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 12px; cursor: pointer;
+    background: #1d4fd1; color: #fff; font-size: 16px; font-weight: 600; }
+  button:hover { background: #2f6bff; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .msg { min-height: 22px; margin-top: 12px; font-size: 14px; color: #ffb3b8; }
+  .msg.ok { color: #c9d3e6; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .note { margin-top: 10px; font-size: 12px; color: #93a2c4; }
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="off">
+  <img class="logo" src="/*__LOGO__*/" alt="">
+  <h1>CSD<b>2</b> WITNESS DRAFT</h1>
+  <div class="sub">ระบบร่างหนังสือของหน่วย</div>
+  <label for="pin">ใส่ PIN เพื่อเข้าใช้งาน</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" autofocus required>
+  <button id="go" type="submit">เข้าใช้งาน</button>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <div class="note">ไม่มี PIN โปรดติดต่อผู้ดูแลระบบของหน่วย</div>
+</form>
+<script id="payload" type="application/json">/*__PAYLOAD__*/</script>
+<script>
+(() => {
+  const P = JSON.parse(document.getElementById('payload').textContent);
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const f = document.getElementById('f'), pin = document.getElementById('pin'), go = document.getElementById('go'), msg = document.getElementById('msg');
+  let fails = 0;
+  if (!window.crypto || !crypto.subtle || !window.DecompressionStream) {
+    msg.textContent = 'เบราว์เซอร์นี้เก่าเกินไป โปรดใช้ Chrome หรือ Edge รุ่นใหม่'; go.disabled = true; return;
+  }
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = pin.value.trim(); if (!v) return;
+    go.disabled = true; msg.className = 'msg ok'; msg.textContent = 'กำลังตรวจสอบ…';
+    try {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(v), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(P.salt), iterations: P.iter },
+        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const gz = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.iv) }, key, b64(P.data));
+      const html = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      document.open(); document.write(html); document.close();
+    } catch {
+      fails++;
+      msg.className = 'msg'; msg.textContent = 'PIN ไม่ถูกต้อง';
+      f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+      // ใส่ผิดหลายครั้ง: หน่วงเวลาก่อนลองใหม่
+      const wait = fails >= 3 ? Math.min(30, 2 ** (fails - 2)) * 1000 : 0;
+      setTimeout(() => { go.disabled = false; pin.select(); }, wait);
+      if (wait) msg.textContent = `PIN ไม่ถูกต้อง — ลองใหม่ได้ใน ${wait / 1000} วินาที`;
+    }
+  });
+})();
+</script>
+</body>
+</html>
